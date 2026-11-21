@@ -75,6 +75,8 @@ fn date_from_days(days: i64) -> (i64, u32, u32) {
     (year, month as u32, day as u32)
 }
 
+// NOTE: NIZAM_LOG_FILE environnement variable mensioned
+
 // nketbou ligne f console, w ila NIZAM_LOG_FILE mawjoud nzidouha f fichier
 fn write_line(line: &str, level: LogLevel) {
     match level {
@@ -109,6 +111,16 @@ pub struct LogEntry {
 }
 
 impl LogEntry {
+    pub fn new (level: LogLevel, task: Option<&str>, message: &str) -> Self {
+        LogEntry {
+            timestamp: timestamp(),
+            level,
+            pid: process::id(),
+            thread_id: thread::current().id(),
+            task: task.map(str::to_string),
+            message: message.to_string(),
+        }
+    }
     // nwajdo ligne kamla men les champs ta3 struct
     pub fn line(&self) -> String {
         format!(
@@ -125,14 +137,7 @@ impl LogEntry {
 
 // hadi traj3 struct LogEntry, ma t'affichich walou
 pub fn make_entry(level: LogLevel, task: Option<&str>, message: &str) -> LogEntry {
-    LogEntry {
-        timestamp: timestamp(),
-        level,
-        pid: process::id(),
-        thread_id: thread::current().id(),
-        task: task.map(str::to_string),
-        message: message.to_string(),
-    }
+    LogEntry::new(level , task , message)
 }
 
 // nketbou LogEntry f console/fichier
