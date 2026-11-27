@@ -367,7 +367,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Add an `Arc<AtomicBool>` interrupt flag to the execution options.
 - [X] Install the Ctrl+C handler in `src/main.rs`; do not install it in the library.
 - [X] In the worker loop, check the flag every ~10 ms; kill the child and return `Cancelled`.
-- [ ] In the scheduler, stop dispatching on interrupt and mark pending tasks `Cancelled`.
+- [X] In the scheduler, stop dispatching on interrupt and mark pending tasks `Cancelled`.
 - [ ] Call `log_interrupt`.
 - [ ] Return a partial `Execution` report.
 - [ ] Exit with code 130 from the CLI.

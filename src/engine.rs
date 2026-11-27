@@ -116,6 +116,36 @@ fn skip_descendants(
     }
 }
 
+fn cancel_pending_tasks(
+    tasks: &Tasks,
+    task_states: &mut HashMap<String, TaskState>,
+    running_tasks: &BTreeSet<String>,
+    completed_results: &mut HashMap<String, ProcInfo>,
+    ready: &mut BTreeSet<String>,
+) {
+    let mut pending_ids: Vec<String> = tasks
+        .keys()
+        .filter(|task_id| {
+            !task_states.contains_key(*task_id) && !running_tasks.contains(*task_id)
+        })
+        .cloned()
+        .collect();
+    pending_ids.sort();
+
+    for task_id in pending_ids {
+        ready.remove(&task_id);
+        let cmd = tasks[&task_id].cmd.as_str().unwrap_or_default().to_string();
+        let info = ProcInfo::cancelled(
+            task_id.clone(),
+            cmd,
+            "interrupted before task started".to_string(),
+            true,
+        );
+        task_states.insert(task_id.clone(), TaskState::Cancelled);
+        completed_results.insert(task_id, info);
+    }
+}
+
 fn timeout_duration(seconds: f64) -> Duration {
     if seconds >= u64::MAX as f64 {
         Duration::MAX
@@ -246,8 +276,10 @@ impl Engine {
         let (completed_tx, completed_rx) = mpsc::channel::<(String, ProcInfo)>();
         let mut completed_results: HashMap<String, ProcInfo> = HashMap::new();
         let mut task_states: HashMap<String, TaskState> = HashMap::new();
+        let mut running_tasks: BTreeSet<String> = BTreeSet::new();
         let mut running = 0usize;
         let mut stop_scheduling = false;
+        let mut interrupted = false;
         let execution_started_at = Instant::now();
 
         note(format!(
@@ -256,7 +288,32 @@ impl Engine {
         ));
 
         while !ready.is_empty() || running > 0 {
+            if !interrupted && interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+                interrupted = true;
+                stop_scheduling = true;
+                cancel_pending_tasks(
+                    &model.tasks,
+                    &mut task_states,
+                    &running_tasks,
+                    &mut completed_results,
+                    &mut ready,
+                );
+            }
+
             while !stop_scheduling && running < max_running {
+                if interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+                    interrupted = true;
+                    stop_scheduling = true;
+                    cancel_pending_tasks(
+                        &model.tasks,
+                        &mut task_states,
+                        &running_tasks,
+                        &mut completed_results,
+                        &mut ready,
+                    );
+                    break;
+                }
+
                 let Some(task_id) = ready.pop_first() else {
                     break;
                 };
@@ -328,6 +385,7 @@ impl Engine {
                 match thread_result {
                     Ok(_) => {
                         running += 1;
+                        running_tasks.insert(task_id);
                     }
                     Err(thread_error) => {
                         log_task_error(
@@ -370,6 +428,22 @@ impl Engine {
                 .recv()
                 .expect("task waiter thread should report its result");
             running -= 1;
+            running_tasks.remove(&task_id);
+            if info.state == TaskState::Cancelled {
+                interrupted = true;
+                stop_scheduling = true;
+                task_states.insert(task_id.clone(), TaskState::Cancelled);
+                completed_results.insert(task_id, info);
+                cancel_pending_tasks(
+                    &model.tasks,
+                    &mut task_states,
+                    &running_tasks,
+                    &mut completed_results,
+                    &mut ready,
+                );
+                continue;
+            }
+
             let failed = info.state != TaskState::Succeeded || info.never_run;
             task_states.insert(task_id.clone(), info.state);
             completed_results.insert(task_id.clone(), info);
