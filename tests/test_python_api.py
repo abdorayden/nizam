@@ -50,6 +50,17 @@ def test_module_cli_init_smoke(tmp_path):
     assert json.loads(body)["tasks"]
 
 
+def test_directory_entrypoint_help_smoke():
+    result = subprocess.run(
+        [sys.executable, "./nizam", "-h"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "usage: nizam" in result.stdout
+
+
 def test_python_cli_check_graph_and_report(tmp_path):
     path = _template(tmp_path, _success_command())
     checked = subprocess.run([sys.executable, "-m", "nizam", "check", str(path)], capture_output=True, text=True)
