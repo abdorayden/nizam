@@ -2,19 +2,13 @@
 
 // NOTE: for windows processes you might be add cmd /C prefix
 
-/// process managment
+//! Process management.
 
-use std::process::{
-    Command,
-    Child,
-    ExitStatus,
-    Output,
-    Stdio
-};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 
 use std::io::{Read, Result};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -35,20 +29,26 @@ pub enum TaskState {
 #[derive(Debug, PartialEq, Default)]
 pub struct ProcInfo {
     pub task_id: String,
-    pub cmd : String,
+    pub cmd: String,
     pub state: TaskState,
     pub reason: Option<String>,
     pub duration_ms: u64,
     pub started_offset_ms: u64,
     pub ended_offset_ms: u64,
-    pub status : ExitStatus,
-    pub err : Option<String>,
-    pub out : Option<Output>,
+    pub status: ExitStatus,
+    pub err: Option<String>,
+    pub out: Option<Output>,
     pub never_run: bool,
 }
 
 impl ProcInfo {
-    fn new(cmd: String, status: ExitStatus, err: Option<String>, out: Option<Output>, never_run: bool) -> Self {
+    fn new(
+        cmd: String,
+        status: ExitStatus,
+        err: Option<String>,
+        out: Option<Output>,
+        never_run: bool,
+    ) -> Self {
         let state = if never_run || !status.success() {
             TaskState::Failed
         } else {
@@ -119,11 +119,7 @@ pub fn wait_child(cmd: String, child: Child) -> ProcInfo {
 
 /// Waits for a child until it exits or its timeout expires, capturing both
 /// output streams without allowing either pipe to fill and block the child.
-pub fn wait_child_with_timeout(
-    cmd: String,
-    child: Child,
-    timeout: Option<Duration>,
-) -> ProcInfo {
+pub fn wait_child_with_timeout(cmd: String, child: Child, timeout: Option<Duration>) -> ProcInfo {
     wait_child_with_timeout_and_interrupt(cmd, child, timeout, None)
 }
 
@@ -226,7 +222,10 @@ fn wait_child_with_control(
     if timed_out {
         info.state = TaskState::TimedOut;
         info.reason = timeout.map(|duration| {
-            format!("task exceeded timeout of {:.3} seconds", duration.as_secs_f64())
+            format!(
+                "task exceeded timeout of {:.3} seconds",
+                duration.as_secs_f64()
+            )
         });
     } else if cancelled {
         info.state = TaskState::Cancelled;
@@ -249,7 +248,10 @@ fn join_pipe(reader: thread::JoinHandle<std::io::Result<Vec<u8>>>) -> (Vec<u8>, 
     match reader.join() {
         Ok(Ok(bytes)) => (bytes, None),
         Ok(Err(error)) => (Vec::new(), Some(error.to_string())),
-        Err(_) => (Vec::new(), Some("output reader thread panicked".to_string())),
+        Err(_) => (
+            Vec::new(),
+            Some("output reader thread panicked".to_string()),
+        ),
     }
 }
 
@@ -283,17 +285,17 @@ pub type ProcInfoChainedList = Vec<Vec<ProcInfo>>;
 pub fn run_cmd(cmd: String) -> Result<Command> {
     let splitted: Vec<&str> = cmd.split(' ').collect();
     let mut command = Command::new(splitted[0]);
-    for i in 1..splitted.len() {
-        command.arg(splitted[i]);
+    for argument in splitted.iter().skip(1) {
+        command.arg(argument);
     }
     Ok(command)
 }
 
-pub fn run_cmd_async(cmd: String) -> Result<Child>{
+pub fn run_cmd_async(cmd: String) -> Result<Child> {
     let splitted: Vec<&str> = cmd.split(' ').collect();
     let mut command = Command::new(splitted[0]);
-    for i in 1..splitted.len() {
-        command.arg(splitted[i]);
+    for argument in splitted.iter().skip(1) {
+        command.arg(argument);
     }
     command
         .stdout(Stdio::piped())
@@ -308,31 +310,29 @@ pub fn run_chained(chained_commands: CommandChainedList) -> Vec<ProcInfo> {
     for cmd_str in &chained_commands {
         let cmd_str_owned = cmd_str.clone();
         match run_cmd(cmd_str_owned.clone()) {
-            Ok(mut command) => {
-                match command.output() {
-                    Ok(output) => {
-                        let status = output.status;
-                        let err = if output.stderr.is_empty() {
-                            None
-                        } else {
-                            Some(String::from_utf8_lossy(&output.stderr).to_string())
-                        };
-                        let out = Some(output);
-                        let info = ProcInfo::new(cmd_str_owned, status, err, out, false);
-                        list_of_chained_commands.push(info);
-                    }
-                    Err(e) => {
-                        let info = ProcInfo::new(
-                            cmd_str_owned,
-                            ExitStatus::default(),
-                            Some(e.to_string()),
-                            None,
-                            true,
-                        );
-                        list_of_chained_commands.push(info);
-                    }
+            Ok(mut command) => match command.output() {
+                Ok(output) => {
+                    let status = output.status;
+                    let err = if output.stderr.is_empty() {
+                        None
+                    } else {
+                        Some(String::from_utf8_lossy(&output.stderr).to_string())
+                    };
+                    let out = Some(output);
+                    let info = ProcInfo::new(cmd_str_owned, status, err, out, false);
+                    list_of_chained_commands.push(info);
                 }
-            }
+                Err(e) => {
+                    let info = ProcInfo::new(
+                        cmd_str_owned,
+                        ExitStatus::default(),
+                        Some(e.to_string()),
+                        None,
+                        true,
+                    );
+                    list_of_chained_commands.push(info);
+                }
+            },
             Err(e) => {
                 let info = ProcInfo::new(
                     cmd_str_owned,
@@ -353,7 +353,10 @@ pub fn run_chained(chained_commands: CommandChainedList) -> Vec<ProcInfo> {
 // round 1: spawn "gcc main.c -o main foo.o" and "gcc another_main.c -o another_main bar.o", wait for them all
 // repeat until every chain has no commands left
 // helper function
-fn run_chained_child(chained_commands: &CommandChainedList, index: usize) -> Result<(Option<Child>, bool)> {
+fn run_chained_child(
+    chained_commands: &CommandChainedList,
+    index: usize,
+) -> Result<(Option<Child>, bool)> {
     if index >= chained_commands.len() {
         return Ok((None, true));
     }

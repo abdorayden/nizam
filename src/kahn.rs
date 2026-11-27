@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use crate::json::Tasks;
-use crate::logs::{log_entry, make_entry, LogLevel};
+use crate::logs::{LogLevel, log_entry, make_entry};
 
 // résultat ta3 l'algorithme
 #[derive(Debug)]

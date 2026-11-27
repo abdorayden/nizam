@@ -153,7 +153,7 @@ fn read_model(file_path: &Path) -> Result<Model> {
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
 
     serde_json::from_str(content)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e).into())
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
 /// loads a template and recursively merges the tasks and bindings of every
@@ -230,8 +230,7 @@ pub fn unload(file_path: &str, model: &Model) -> Result<()> {
     let stream = File::create(file_path)?;
     let writer = BufWriter::new(stream);
 
-    serde_json::to_writer_pretty(writer, model)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))
+    serde_json::to_writer_pretty(writer, model).map_err(std::io::Error::other)
 }
 
 /// EngineTemplate: the real template that used by the engine after parsing bindings and expressions
@@ -304,7 +303,7 @@ fn resolve_conditions(conditions: Vec<Conditional>, bind: &Bindings) -> String {
 impl EngineTemplate {
     pub fn new(file_path: &str) -> Self {
         let model = load(file_path);
-        Self { model: model }
+        Self { model }
     }
 
     pub fn get_error(&self) -> Option<String> {
@@ -327,7 +326,7 @@ impl EngineTemplate {
             // add builtin bindings
             "HOME".to_string(),
             if let Some(path) = env::home_dir() {
-                path.to_str().unwrap_or(&String::new()).to_string()
+                path.to_str().unwrap_or("").to_string()
             } else {
                 String::new()
             },
@@ -337,10 +336,9 @@ impl EngineTemplate {
             // add builtin bindings
             "PWD".to_string(),
             env::current_dir()
-                .unwrap_or((&String::new()).into())
-                .to_str()
-                .unwrap_or(&String::new())
-                .to_string(),
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned(),
         );
 
         let mut model = Model {

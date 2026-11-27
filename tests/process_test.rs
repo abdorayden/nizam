@@ -154,19 +154,14 @@ fn test_run_chained_captures_stderr() {
 #[cfg(target_os = "windows")]
 #[test]
 fn test_run_chained_captures_stderr() {
-    let chain: CommandChainedList = vec![
-        r#"cmd /C "echo error 1>&2 & exit /b 1""#.to_string(),
-    ];
+    let chain: CommandChainedList = vec![r#"cmd /C "echo error 1>&2 & exit /b 1""#.to_string()];
 
     let infos = run_chained(chain);
 
     assert_eq!(infos.len(), 1);
     assert!(!infos[0].status.success());
 
-    let err = infos[0]
-        .err
-        .as_ref()
-        .expect("stderr should be captured");
+    let err = infos[0].err.as_ref().expect("stderr should be captured");
 
     assert!(
         String::from_utf8_lossy(err.as_bytes()).contains("error"),

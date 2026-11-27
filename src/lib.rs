@@ -2,9 +2,9 @@
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::sync::OnceLock;
+use std::sync::atomic::AtomicBool;
 
 static PY_INTERRUPT: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 
@@ -12,10 +12,10 @@ pub mod engine;
 pub mod executor;
 pub mod json;
 pub mod kahn;
-pub mod process;
-pub mod task_manager;
 pub mod logs;
 pub mod metrics;
+pub mod process;
+pub mod task_manager;
 
 use crate::engine::{Engine, Execution, ExecutionMode, ExecutionOptions};
 use crate::json::EngineTemplate;
@@ -42,26 +42,64 @@ impl EngineWrapper {
     }
 
     #[pyo3(signature = (workers=None, sequential=false, timeout=None, cancel_dependents=None))]
-    fn run_with(&self, py: Python<'_>, workers: Option<usize>, sequential: bool, timeout: Option<f64>, cancel_dependents: Option<bool>) -> PyResult<Py<ExecutionWrapper>> {
+    fn run_with(
+        &self,
+        py: Python<'_>,
+        workers: Option<usize>,
+        sequential: bool,
+        timeout: Option<f64>,
+        cancel_dependents: Option<bool>,
+    ) -> PyResult<Py<ExecutionWrapper>> {
         if let Some(error) = self.engine.template.get_error() {
-            return Err(PyRuntimeError::new_err(format!("cannot load template: {error}")));
+            return Err(PyRuntimeError::new_err(format!(
+                "cannot load template: {error}"
+            )));
         }
         let mut model = self.engine.template.parse();
-        if let Some(value) = timeout { model.timeout = Some(value); }
-        if let Some(value) = cancel_dependents { model.cancel_dependents_on_failure = Some(value); }
-        let engine = Engine { template: EngineTemplate { model: Ok(model) } };
-        let interrupt = PY_INTERRUPT.get_or_init(|| Arc::new(AtomicBool::new(false))).clone();
+        if let Some(value) = timeout {
+            model.timeout = Some(value);
+        }
+        if let Some(value) = cancel_dependents {
+            model.cancel_dependents_on_failure = Some(value);
+        }
+        let engine = Engine {
+            template: EngineTemplate { model: Ok(model) },
+        };
+        let interrupt = PY_INTERRUPT
+            .get_or_init(|| Arc::new(AtomicBool::new(false)))
+            .clone();
         interrupt.store(false, std::sync::atomic::Ordering::SeqCst);
-        let options = ExecutionOptions { interrupt, mode: if sequential { ExecutionMode::Sequential } else { ExecutionMode::Parallel }, workers };
-        let execution = py.allow_threads(|| engine.execute_with_options(options, log_error, log_warning, log_note));
+        let options = ExecutionOptions {
+            interrupt,
+            mode: if sequential {
+                ExecutionMode::Sequential
+            } else {
+                ExecutionMode::Parallel
+            },
+            workers,
+        };
+        let execution = py.allow_threads(|| {
+            engine.execute_with_options(options, log_error, log_warning, log_note)
+        });
         match execution {
             Some(execution) => Py::new(py, ExecutionWrapper { execution }),
-            None => Err(PyRuntimeError::new_err("template could not be loaded or scheduled; check the template and dependencies")),
+            None => Err(PyRuntimeError::new_err(
+                "template could not be loaded or scheduled; check the template and dependencies",
+            )),
         }
     }
 
     fn check(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
-        let schedule = self.engine.check(log_error).ok_or_else(|| PyRuntimeError::new_err("template could not be loaded or scheduled; check the template and dependencies"))?;
+        if let Some(error) = self.engine.template.get_error() {
+            return Err(PyRuntimeError::new_err(format!(
+                "cannot load template: {error}"
+            )));
+        }
+        let schedule = self.engine.check(log_error).ok_or_else(|| {
+            PyRuntimeError::new_err(
+                "template could not be loaded or scheduled; check the template and dependencies",
+            )
+        })?;
         let result = PyDict::new(py);
         result.set_item("order", schedule.order)?;
         result.set_item("levels", schedule.levels)?;
@@ -69,10 +107,24 @@ impl EngineWrapper {
     }
 
     fn graph(&self) -> PyResult<String> {
-        let schedule = self.engine.check(log_error).ok_or_else(|| PyRuntimeError::new_err("template could not be loaded or scheduled; check the template and dependencies"))?;
+        if let Some(error) = self.engine.template.get_error() {
+            return Err(PyRuntimeError::new_err(format!(
+                "cannot load template: {error}"
+            )));
+        }
+        let schedule = self.engine.check(log_error).ok_or_else(|| {
+            PyRuntimeError::new_err(
+                "template could not be loaded or scheduled; check the template and dependencies",
+            )
+        })?;
         let model = self.engine.template.parse();
         let mut dot = String::from("digraph tasks {\n");
-        for id in schedule.order { dot.push_str(&format!("  \"{id}\";\n")); for dep in &model.tasks[&id].deps { dot.push_str(&format!("  \"{dep}\" -> \"{id}\";\n")); } }
+        for id in schedule.order {
+            dot.push_str(&format!("  \"{id}\";\n"));
+            for dep in &model.tasks[&id].deps {
+                dot.push_str(&format!("  \"{dep}\" -> \"{id}\";\n"));
+            }
+        }
         dot.push_str("}\n");
         Ok(dot)
     }
@@ -108,7 +160,7 @@ impl ExecutionWrapper {
         self.execution
             .results
             .iter()
-            .map(|info| ProcInfoWrapper::from(info))
+            .map(ProcInfoWrapper::from)
             .collect()
     }
 
@@ -122,12 +174,20 @@ impl ExecutionWrapper {
 
     #[getter]
     fn stats(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
-        let d=PyDict::new(py); let s=&self.execution.stats;
-        d.set_item("work_ms",s.work_ms)?; d.set_item("critical_path_ms",s.critical_path_ms)?;
-        d.set_item("critical_path_tasks",s.critical_path_tasks.clone())?; d.set_item("theoretical_speedup",s.theoretical_speedup)?;
-        d.set_item("planned_work",s.planned_work)?; d.set_item("planned_critical_path",s.planned_critical_path)?;
-        d.set_item("planned_critical_path_tasks",s.planned_critical_path_tasks.clone())?;
-        d.set_item("planned_theoretical_speedup",s.planned_theoretical_speedup)?; Ok(d.unbind())
+        let d = PyDict::new(py);
+        let s = &self.execution.stats;
+        d.set_item("work_ms", s.work_ms)?;
+        d.set_item("critical_path_ms", s.critical_path_ms)?;
+        d.set_item("critical_path_tasks", s.critical_path_tasks.clone())?;
+        d.set_item("theoretical_speedup", s.theoretical_speedup)?;
+        d.set_item("planned_work", s.planned_work)?;
+        d.set_item("planned_critical_path", s.planned_critical_path)?;
+        d.set_item(
+            "planned_critical_path_tasks",
+            s.planned_critical_path_tasks.clone(),
+        )?;
+        d.set_item("planned_theoretical_speedup", s.planned_theoretical_speedup)?;
+        Ok(d.unbind())
     }
 }
 
@@ -229,7 +289,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let interrupt = Arc::new(AtomicBool::new(false));
     let signal_flag = Arc::clone(&interrupt);
     ctrlc::set_handler(move || signal_flag.store(true, std::sync::atomic::Ordering::SeqCst))
-        .map_err(|error| PyRuntimeError::new_err(format!("cannot install interrupt handler: {error}")))?;
+        .map_err(|error| {
+            PyRuntimeError::new_err(format!("cannot install interrupt handler: {error}"))
+        })?;
     let _ = PY_INTERRUPT.set(interrupt);
     m.add_class::<EngineWrapper>()?;
     m.add_class::<ExecutionWrapper>()?;

@@ -1,7 +1,5 @@
-
 /// tests for load and unload functions from `json.rs` moduel
-
-use nizam::json::{load, unload, Cmd, EngineTemplate, Model, TaskOptions};
+use nizam::json::{Cmd, EngineTemplate, Model, TaskOptions, load, unload};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -12,13 +10,27 @@ fn example_model() -> Model {
     let mut tasks = HashMap::new();
     tasks.insert(
         "1".to_string(),
-        TaskOptions { cmd: Cmd::SimplCmd("sleep 5".to_string()), deps: vec![], timeout: None, weight: None },
+        TaskOptions {
+            cmd: Cmd::SimplCmd("sleep 5".to_string()),
+            deps: vec![],
+            timeout: None,
+            weight: None,
+        },
     );
     tasks.insert(
         "2".to_string(),
-        TaskOptions { cmd: Cmd::SimplCmd("sleep 10".to_string()), deps: vec!["1".to_string()], timeout: None, weight: None },
+        TaskOptions {
+            cmd: Cmd::SimplCmd("sleep 10".to_string()),
+            deps: vec!["1".to_string()],
+            timeout: None,
+            weight: None,
+        },
     );
-    Model { limite_tasks: Some(2), tasks, ..Default::default() }
+    Model {
+        limite_tasks: Some(2),
+        tasks,
+        ..Default::default()
+    }
 }
 
 fn tmp_path(name: &str) -> PathBuf {
@@ -112,7 +124,10 @@ fn parse_substitutes_bindings() {
     assert_eq!(model.tasks["1"].cmd.as_str(), Some("sleep 5"));
     assert_eq!(model.tasks["2"].cmd.as_str(), Some("echo procm after 5s"));
     assert_eq!(model.tasks["2"].deps, vec!["1".to_string()]);
-    assert_eq!(model.bind.unwrap().get("name").map(String::as_str), Some("procm"));
+    assert_eq!(
+        model.bind.unwrap().get("name").map(String::as_str),
+        Some("procm")
+    );
     fs::remove_file(&path).ok();
 }
 
@@ -134,7 +149,11 @@ fn parse_keeps_unknown_bindings_untouched() {
 #[test]
 fn parse_without_bind_keeps_cmd_untouched() {
     let path = tmp_path("parse_nobind");
-    fs::write(&path, r#"{ "tasks": { "1": { "cmd": "sleep ^duration^" } } }"#).unwrap();
+    fs::write(
+        &path,
+        r#"{ "tasks": { "1": { "cmd": "sleep ^duration^" } } }"#,
+    )
+    .unwrap();
 
     let model = EngineTemplate::new(path.to_str().unwrap()).parse();
 
@@ -402,16 +421,8 @@ fn missing_used_template_errors() {
 #[test]
 fn cyclic_uses_errors() {
     let dir = tmp_dir("uses_cycle");
-    fs::write(
-        dir.join("a.json"),
-        r#"{ "uses": ["b.json"], "tasks": {} }"#,
-    )
-    .unwrap();
-    fs::write(
-        dir.join("b.json"),
-        r#"{ "uses": ["a.json"], "tasks": {} }"#,
-    )
-    .unwrap();
+    fs::write(dir.join("a.json"), r#"{ "uses": ["b.json"], "tasks": {} }"#).unwrap();
+    fs::write(dir.join("b.json"), r#"{ "uses": ["a.json"], "tasks": {} }"#).unwrap();
 
     let err = load(dir.join("a.json").to_str().unwrap()).unwrap_err();
 

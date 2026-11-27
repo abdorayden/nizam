@@ -1,11 +1,10 @@
 /// tests for the engine orchestration (json -> kahn -> process)
-
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -16,11 +15,7 @@ use nizam::process::TaskState;
 
 fn tmp_dir(name: &str) -> PathBuf {
     let mut p = std::env::temp_dir();
-    p.push(format!(
-        "pyrust_engine_{}_{}",
-        name,
-        std::process::id()
-    ));
+    p.push(format!("pyrust_engine_{}_{}", name, std::process::id()));
     fs::create_dir_all(&p).unwrap();
     p
 }
@@ -191,12 +186,26 @@ fn per_task_timeout_kills_process_captures_output_and_skips_dependents() {
         .execute(noop_error, noop_warning, noop_note)
         .expect("engine should run");
 
-    let slow = report.results.iter().find(|info| info.task_id == "slow").unwrap();
-    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    let slow = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "slow")
+        .unwrap();
+    let after = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "after")
+        .unwrap();
     assert!(started.elapsed().as_secs_f64() < 2.0);
     assert_eq!(slow.state, TaskState::TimedOut);
     assert!(!slow.never_run);
-    assert!(slow.out.as_ref().unwrap().stdout.starts_with(b"captured stdout"));
+    assert!(
+        slow.out
+            .as_ref()
+            .unwrap()
+            .stdout
+            .starts_with(b"captured stdout")
+    );
     assert!(slow.err.as_deref().unwrap().contains("captured stderr"));
     assert_eq!(after.state, TaskState::Skipped);
 
@@ -284,8 +293,16 @@ fn programmatic_interrupt_stops_child_and_returns_cancelled_pending_tasks() {
 
     assert!(interrupt_started.elapsed() < Duration::from_secs(2));
     assert!(report.interrupted);
-    let slow = report.results.iter().find(|info| info.task_id == "slow").unwrap();
-    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    let slow = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "slow")
+        .unwrap();
+    let after = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "after")
+        .unwrap();
     assert_eq!(slow.state, TaskState::Cancelled);
     assert!(!slow.never_run);
     assert_eq!(after.state, TaskState::Cancelled);
@@ -465,7 +482,11 @@ fn skips_direct_child_after_dependency_failure() {
     let report = Engine::new(path.to_str().unwrap())
         .execute(noop_error, noop_warning, noop_note)
         .expect("engine should run");
-    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+    let child = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "child")
+        .unwrap();
 
     assert_eq!(child.state, TaskState::Skipped);
     assert!(child.never_run);
@@ -493,7 +514,11 @@ fn skips_grandchild_after_dependency_failure() {
     let report = Engine::new(path.to_str().unwrap())
         .execute(noop_error, noop_warning, noop_note)
         .expect("engine should run");
-    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+    let child = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "child")
+        .unwrap();
     let grandchild = report
         .results
         .iter()
@@ -528,7 +553,11 @@ fn failure_does_not_skip_independent_branch() {
     let report = Engine::new(path.to_str().unwrap())
         .execute(noop_error, noop_warning, noop_note)
         .expect("engine should run");
-    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+    let child = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "child")
+        .unwrap();
     let independent = report
         .results
         .iter()
@@ -565,8 +594,19 @@ fn exit_on_first_error_stops_later_levels() {
         .expect("engine should run");
 
     assert_eq!(report.results.len(), 2);
-    assert!(!report.results.iter().find(|info| info.task_id == "bad").unwrap().is_ok());
-    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    assert!(
+        !report
+            .results
+            .iter()
+            .find(|info| info.task_id == "bad")
+            .unwrap()
+            .is_ok()
+    );
+    let after = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "after")
+        .unwrap();
     assert_eq!(after.state, TaskState::Skipped);
     assert!(after.never_run);
     assert!(!done.exists());
@@ -626,8 +666,7 @@ fn detects_cycle_before_running() {
     }"#;
     let path = write_template(&dir, "template.json", body);
 
-    let report = Engine::new(path.to_str().unwrap())
-        .execute(cycle_error, noop_warning, noop_note);
+    let report = Engine::new(path.to_str().unwrap()).execute(cycle_error, noop_warning, noop_note);
 
     assert!(report.is_none());
 
@@ -659,8 +698,8 @@ fn reports_unknown_dependency() {
     }"#;
     let path = write_template(&dir, "template.json", body);
 
-    let report = Engine::new(path.to_str().unwrap())
-        .execute(missing_error, noop_warning, noop_note);
+    let report =
+        Engine::new(path.to_str().unwrap()).execute(missing_error, noop_warning, noop_note);
 
     assert!(report.is_none());
 
@@ -714,7 +753,11 @@ fn successful_run_does_not_quit() {
     SUCCESS_QUITS.store(0, Ordering::SeqCst);
 
     let dir = tmp_dir("success_quit");
-    let path = write_template(&dir, "template.json", r#"{ "tasks": { "1": { "cmd": "echo ok" } } }"#);
+    let path = write_template(
+        &dir,
+        "template.json",
+        r#"{ "tasks": { "1": { "cmd": "echo ok" } } }"#,
+    );
     let engine = Engine::new(path.to_str().unwrap());
 
     engine.run(noop_error, noop_warning, noop_note, success_quit);

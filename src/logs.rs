@@ -18,9 +18,9 @@ use std::env;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::process;
-use std::thread;
-use std::sync::{Mutex, OnceLock};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::engine::Execution;
@@ -34,8 +34,20 @@ static LOG_FILE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 
 pub fn configure(json: bool, level: &str, file: Option<&str>) {
     LOG_JSON.store(json, Ordering::Relaxed);
-    MIN_LEVEL.store(match level.to_ascii_lowercase().as_str() { "warning" => 1, "error" => 2, _ => 0 }, Ordering::Relaxed);
-    if let Some(file) = file { *LOG_FILE.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner()) = Some(file.to_string()); }
+    MIN_LEVEL.store(
+        match level.to_ascii_lowercase().as_str() {
+            "warning" => 1,
+            "error" => 2,
+            _ => 0,
+        },
+        Ordering::Relaxed,
+    );
+    if let Some(file) = file {
+        *LOG_FILE
+            .get_or_init(|| Mutex::new(None))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(file.to_string());
+    }
 }
 
 // les niveaux ta3 log
@@ -94,15 +106,28 @@ fn date_from_days(days: i64) -> (i64, u32, u32) {
 
 // nketbou ligne f console, w ila NIZAM_LOG_FILE mawjoud nzidouha f fichier
 fn write_line(line: &str, level: LogLevel) {
-    let rank = match level { LogLevel::Info => 0, LogLevel::Warning => 1, LogLevel::Error => 2 };
-    if rank < MIN_LEVEL.load(Ordering::Relaxed) { return; }
-    let _guard = LOG_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap_or_else(|e| e.into_inner());
+    let rank = match level {
+        LogLevel::Info => 0,
+        LogLevel::Warning => 1,
+        LogLevel::Error => 2,
+    };
+    if rank < MIN_LEVEL.load(Ordering::Relaxed) {
+        return;
+    }
+    let _guard = LOG_LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     match level {
         LogLevel::Error | LogLevel::Warning => eprintln!("{line}"),
         LogLevel::Info => println!("{line}"),
     }
 
-    let configured = LOG_FILE.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let configured = LOG_FILE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     if let Some(path) = configured.or_else(|| env::var("NIZAM_LOG_FILE").ok()) {
         match OpenOptions::new().create(true).append(true).open(&path) {
             Ok(mut file) => {
@@ -133,19 +158,43 @@ pub struct LogEntry {
 }
 
 impl LogEntry {
-    pub fn new (level: LogLevel, task: Option<&str>, message: &str) -> Self {
+    pub fn new(level: LogLevel, task: Option<&str>, message: &str) -> Self {
         let lower = message.to_ascii_lowercase();
-        let event = if lower.starts_with("start") { "start" }
-            else if lower.starts_with("end") { "end" }
-            else if lower.contains("timeout") { "timeout" }
-            else if lower.starts_with("skipped") { "skip" }
-            else if lower.contains("interrupted") { "interrupt" }
-            else if lower.contains("failed") || level == LogLevel::Error { "error" }
-            else if lower.contains("level(s)") { "summary" }
-            else { "message" }.to_string();
-        let duration_ms = message.split_whitespace().find_map(|part| part.strip_prefix("duration_ms=").and_then(|value| value.parse().ok()));
+        let event = if lower.starts_with("start") {
+            "start"
+        } else if lower.starts_with("end") {
+            "end"
+        } else if lower.contains("timeout") {
+            "timeout"
+        } else if lower.starts_with("skipped") {
+            "skip"
+        } else if lower.contains("interrupted") {
+            "interrupt"
+        } else if lower.contains("failed") || level == LogLevel::Error {
+            "error"
+        } else if lower.contains("level(s)") {
+            "summary"
+        } else {
+            "message"
+        }
+        .to_string();
+        let duration_ms = message.split_whitespace().find_map(|part| {
+            part.strip_prefix("duration_ms=")
+                .and_then(|value| value.parse().ok())
+        });
         LogEntry {
-            run_id: RUN_ID.get_or_init(|| format!("{}-{}", process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos())).clone(),
+            run_id: RUN_ID
+                .get_or_init(|| {
+                    format!(
+                        "{}-{}",
+                        process::id(),
+                        SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_nanos()
+                    )
+                })
+                .clone(),
             timestamp: timestamp(),
             level,
             pid: process::id(),
@@ -175,7 +224,7 @@ impl LogEntry {
 
 // hadi traj3 struct LogEntry, ma t'affichich walou
 pub fn make_entry(level: LogLevel, task: Option<&str>, message: &str) -> LogEntry {
-    LogEntry::new(level , task , message)
+    LogEntry::new(level, task, message)
 }
 
 // nketbou LogEntry f console/fichier
@@ -218,8 +267,19 @@ pub fn log_end_with_duration(task: &str, code: Option<i32>, duration_ms: Option<
     };
 
     match code {
-        Some(code) => log(level, Some(task), &format!("end code={code} duration_ms={}", duration_ms.unwrap_or_default())),
-        None => log(level, Some(task), &format!("end duration_ms={}", duration_ms.unwrap_or_default())),
+        Some(code) => log(
+            level,
+            Some(task),
+            &format!(
+                "end code={code} duration_ms={}",
+                duration_ms.unwrap_or_default()
+            ),
+        ),
+        None => log(
+            level,
+            Some(task),
+            &format!("end duration_ms={}", duration_ms.unwrap_or_default()),
+        ),
     }
 }
 
@@ -230,11 +290,7 @@ pub fn log_task_error(task: &str, message: &str) {
 
 /// Logs that a task was skipped because one of its dependencies failed.
 pub fn log_skip(task: &str, reason: &str) {
-    log(
-        LogLevel::Warning,
-        Some(task),
-        &format!("skipped: {reason}"),
-    );
+    log(LogLevel::Warning, Some(task), &format!("skipped: {reason}"));
 }
 
 // timeout ta3 tâche
@@ -254,9 +310,7 @@ pub fn log_report(report: &Execution, elapsed: Duration) {
     let failed = report
         .results
         .iter()
-        .filter(|info| {
-            info.state == TaskState::Failed || info.state == TaskState::TimedOut
-        })
+        .filter(|info| info.state == TaskState::Failed || info.state == TaskState::TimedOut)
         .count();
     let skipped_results = report
         .results

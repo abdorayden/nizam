@@ -1,28 +1,21 @@
-/// this file has engine functionalities
-/// plugs with:
-///  json.rs
-///  kahn.rs
-///  logs.rs
-///  process.rs
-///  task_manager.rs
-///
+//! Engine orchestration across JSON templates, scheduling, processes and task state.
 
+use super::executor::{Executor, Job};
 use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
-use super::executor::{Executor, Job};
 use super::logs::{log_interrupt, log_skip, log_task_error};
-use super::process::{self, ProcInfo, TaskState};
 use super::metrics::{self, ScheduleStats};
+use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-pub type LogingError = fn (msg: String);
-pub type LogingWarning = fn (msg: String);
-pub type LogingNote = fn (msg: String);
-pub type Quit = fn ();
+pub type LogingError = fn(msg: String);
+pub type LogingWarning = fn(msg: String);
+pub type LogingNote = fn(msg: String);
+pub type Quit = fn();
 
 pub struct Engine {
     pub template: EngineTemplate,
@@ -95,10 +88,7 @@ fn skip_descendants(
     completed_results: &mut HashMap<String, ProcInfo>,
     ready: &mut BTreeSet<String>,
 ) {
-    let mut pending = dependents
-        .get(failed_task)
-        .cloned()
-        .unwrap_or_default();
+    let mut pending = dependents.get(failed_task).cloned().unwrap_or_default();
     let mut visited = BTreeSet::new();
 
     while let Some(task_id) = pending.pop() {
@@ -123,10 +113,7 @@ fn skip_descendants(
         let reason = format!("dependency `{failed_task}` failed");
         log_skip(&task_id, &reason);
         task_states.insert(task_id.clone(), TaskState::Skipped);
-        completed_results.insert(
-            task_id.clone(),
-            ProcInfo::skipped(task_id, cmd, reason),
-        );
+        completed_results.insert(task_id.clone(), ProcInfo::skipped(task_id, cmd, reason));
     }
 }
 
@@ -139,9 +126,7 @@ fn cancel_pending_tasks(
 ) {
     let mut pending_ids: Vec<String> = tasks
         .keys()
-        .filter(|task_id| {
-            !task_states.contains_key(*task_id) && !running_tasks.contains(*task_id)
-        })
+        .filter(|task_id| !task_states.contains_key(*task_id) && !running_tasks.contains(*task_id))
         .cloned()
         .collect();
     pending_ids.sort();
@@ -171,7 +156,7 @@ fn timeout_duration(seconds: f64) -> Duration {
 impl Engine {
     pub fn new(template: &str) -> Self {
         Self {
-            template : EngineTemplate::new(template),
+            template: EngineTemplate::new(template),
         }
     }
 
@@ -257,7 +242,10 @@ impl Engine {
         let mut task_ids: Vec<String> = model.tasks.keys().cloned().collect();
         task_ids.sort();
         for task_id in task_ids {
-            let task = model.tasks.get_mut(&task_id).expect("task id came from the map");
+            let task = model
+                .tasks
+                .get_mut(&task_id)
+                .expect("task id came from the map");
             if task.timeout.is_some_and(|timeout| timeout <= 0.0) {
                 warning(format!(
                     "timeout for task `{task_id}` must be greater than zero, ignoring it"
@@ -338,7 +326,8 @@ impl Engine {
 
         note(format!(
             "running {} task(s) with a concurrency limit of {}",
-            model.tasks.len(), max_running
+            model.tasks.len(),
+            max_running
         ));
 
         while !ready.is_empty() || running > 0 {
@@ -404,7 +393,10 @@ impl Engine {
                     .or(model.timeout)
                     .map(timeout_duration);
 
-                let task_started_offset_ms = execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+                let task_started_offset_ms = execution_started_at
+                    .elapsed()
+                    .as_millis()
+                    .min(u64::MAX as u128) as u64;
                 let job = Job {
                     task_id: task_id.clone(),
                     cmd,
@@ -449,7 +441,12 @@ impl Engine {
                                 &mut ready,
                             );
                         } else if !exit_on_first_error {
-                            release_dependents(&task_id, &dependents, &mut remaining_deps, &mut ready);
+                            release_dependents(
+                                &task_id,
+                                &dependents,
+                                &mut remaining_deps,
+                                &mut ready,
+                            );
                         }
                     }
                 }
@@ -528,21 +525,14 @@ impl Engine {
         })
     }
 
-    pub fn run (&self, 
-        error: LogingError,
-        warning: LogingWarning,
-        note: LogingNote,
-        quit: Quit
-        ) {
+    pub fn run(&self, error: LogingError, warning: LogingWarning, note: LogingNote, quit: Quit) {
         match self.execute(error, warning, note) {
             Some(exec) => {
                 if exec.schedule.has_cycle {
                     quit()
                 }
             }
-            None => {
-                quit()
-            }
+            None => quit(),
         }
     }
 }

@@ -42,21 +42,23 @@ impl Executor {
             let results = result_sender.clone();
             let spawn_result = thread::Builder::new()
                 .name(format!("nizam-worker-{worker_index}"))
-                .spawn(move || loop {
-                    let next_job = {
-                        let receiver = match jobs.lock() {
-                            Ok(receiver) => receiver,
-                            Err(poisoned) => poisoned.into_inner(),
+                .spawn(move || {
+                    loop {
+                        let next_job = {
+                            let receiver = match jobs.lock() {
+                                Ok(receiver) => receiver,
+                                Err(poisoned) => poisoned.into_inner(),
+                            };
+                            receiver.recv()
                         };
-                        receiver.recv()
-                    };
 
-                    let Ok(job) = next_job else {
-                        break;
-                    };
-                    let result = run_job(job);
-                    if results.send(result).is_err() {
-                        break;
+                        let Ok(job) = next_job else {
+                            break;
+                        };
+                        let result = run_job(job);
+                        if results.send(result).is_err() {
+                            break;
+                        }
                     }
                 });
 
@@ -103,7 +105,11 @@ impl Drop for Executor {
 
 fn run_job(job: Job) -> JobResult {
     let started_at = Instant::now();
-    let worker_started_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    let worker_started_offset_ms = job
+        .execution_started_at
+        .elapsed()
+        .as_millis()
+        .min(u64::MAX as u128) as u64;
     log_start(&job.task_id, &job.cmd);
 
     let mut info = if job.interrupt.load(Ordering::SeqCst) {
@@ -128,7 +134,11 @@ fn run_job(job: Job) -> JobResult {
     info.task_id = job.task_id.clone();
     info.started_offset_ms = worker_started_offset_ms;
     info.duration_ms = started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
-    info.ended_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    info.ended_offset_ms = job
+        .execution_started_at
+        .elapsed()
+        .as_millis()
+        .min(u64::MAX as u128) as u64;
 
     match info.state {
         TaskState::TimedOut => log_timeout(&job.task_id),

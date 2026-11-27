@@ -12,6 +12,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
@@ -22,5 +25,15 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
-      - name: Run tests
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Run Clippy
+        run: cargo clippy -- -D warnings
+      - name: Run Rust tests
         run: cargo test
+      - name: Install Python test tools
+        run: python -m pip install maturin pytest
+      - name: Build Python extension
+        run: maturin develop
+      - name: Run Python tests
+        run: python -m pytest -q
