@@ -333,7 +333,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] record skipped tasks in `results` with `never_run=true` and a reason;
   - [X] keep `exit_on_first_error` as a separate global stop.
 - [X] Update `logs.rs` with `log_skip`.
-- [ ] Update `lib.rs` to expose `state`, `task_id`, `reason`, `duration_ms`.
+- [X] Update `lib.rs` to expose `state`, `task_id`, `reason`, `duration_ms`.
 - [ ] Add tests:
   - [ ] direct child skipped;
   - [ ] grandchild skipped;

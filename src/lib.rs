@@ -11,7 +11,7 @@ pub mod logs;
 
 use crate::engine::{Engine, Execution};
 use crate::logs::{log_error, log_note, log_warning};
-use crate::process::ProcInfo;
+use crate::process::{ProcInfo, TaskState};
 
 #[pyclass(name = "Engine")]
 struct EngineWrapper {
@@ -75,6 +75,10 @@ impl ExecutionWrapper {
 
 #[pyclass(name = "TaskResult")]
 struct ProcInfoWrapper {
+    task_id: String,
+    state: TaskState,
+    reason: Option<String>,
+    duration_ms: u64,
     cmd: String,
     status: Option<i32>,
     err: Option<String>,
@@ -86,6 +90,10 @@ struct ProcInfoWrapper {
 impl From<&ProcInfo> for ProcInfoWrapper {
     fn from(info: &ProcInfo) -> Self {
         Self {
+            task_id: info.task_id.clone(),
+            state: info.state,
+            reason: info.reason.clone(),
+            duration_ms: info.duration_ms,
             cmd: info.cmd.clone(),
             status: info.status.code(),
             err: info.err.clone(),
@@ -101,6 +109,32 @@ impl From<&ProcInfo> for ProcInfoWrapper {
 
 #[pymethods]
 impl ProcInfoWrapper {
+    #[getter]
+    fn task_id(&self) -> &str {
+        &self.task_id
+    }
+
+    #[getter]
+    fn state(&self) -> &'static str {
+        match self.state {
+            TaskState::Succeeded => "succeeded",
+            TaskState::Failed => "failed",
+            TaskState::TimedOut => "timed_out",
+            TaskState::Skipped => "skipped",
+            TaskState::Cancelled => "cancelled",
+        }
+    }
+
+    #[getter]
+    fn reason(&self) -> Option<&str> {
+        self.reason.as_deref()
+    }
+
+    #[getter]
+    fn duration_ms(&self) -> u64 {
+        self.duration_ms
+    }
+
     #[getter]
     fn cmd(&self) -> &str {
         &self.cmd
