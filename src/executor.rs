@@ -13,6 +13,7 @@ pub struct Job {
     pub cmd: String,
     pub timeout: Option<Duration>,
     pub started_offset_ms: u64,
+    pub execution_started_at: Instant,
     pub interrupt: Arc<AtomicBool>,
 }
 
@@ -124,8 +125,9 @@ fn run_job(job: Job) -> JobResult {
     };
 
     info.task_id = job.task_id.clone();
-    info.started_offset_ms = job.started_offset_ms;
+    info.started_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
     info.duration_ms = started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    info.ended_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
 
     match info.state {
         TaskState::TimedOut => log_timeout(&job.task_id),

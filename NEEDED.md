@@ -406,7 +406,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] `critical_path_tasks`;
   - [X] `theoretical_speedup = work / critical_path`;
   - [X] planned metrics using weights and measured metrics using durations.
-- [ ] Store per-task start/end/duration in `ProcInfo`.
+- [X] Store per-task start/end/duration in `ProcInfo`.
 - [ ] Add `ScheduleStats` to `Execution`.
 - [ ] Add `--report-json` and `--report-csv`.
 - [ ] Add tests on chain, diamond, parallel, and empty graphs.

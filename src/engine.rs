@@ -404,6 +404,7 @@ impl Engine {
                     cmd,
                     timeout: task_timeout,
                     started_offset_ms: task_started_offset_ms,
+                    execution_started_at,
                     interrupt: Arc::clone(&interrupt),
                 };
 
