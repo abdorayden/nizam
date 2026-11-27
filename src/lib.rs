@@ -45,6 +45,11 @@ struct ExecutionWrapper {
 
 #[pymethods]
 impl ExecutionWrapper {
+    #[getter]
+    fn interrupted(&self) -> bool {
+        self.execution.interrupted
+    }
+
     /// Task ids in topological execution order.
     #[getter]
     fn order(&self) -> Vec<String> {

@@ -53,6 +53,8 @@ pub struct Execution {
     pub schedule: KahnResult,
     /// process results in the order the tasks were executed
     pub results: Vec<ProcInfo>,
+    /// whether the run stopped because an interrupt was requested
+    pub interrupted: bool,
 }
 
 fn release_dependents(
@@ -489,6 +491,7 @@ impl Engine {
             model,
             schedule,
             results,
+            interrupted,
         })
     }
 
