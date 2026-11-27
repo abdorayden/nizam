@@ -1,7 +1,7 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -50,7 +50,12 @@ fn collect_paths(args: &[String]) -> Vec<PathBuf> {
 fn main() {
     let interrupt = Arc::new(AtomicBool::new(false));
     let interrupt_handler_flag = Arc::clone(&interrupt);
+    let interrupt_count = Arc::new(AtomicUsize::new(0));
+    let interrupt_handler_count = Arc::clone(&interrupt_count);
     if let Err(error) = ctrlc::set_handler(move || {
+        if interrupt_handler_count.fetch_add(1, Ordering::SeqCst) > 0 {
+            std::process::exit(130);
+        }
         interrupt_handler_flag.store(true, Ordering::SeqCst);
     }) {
         eprintln!("could not install Ctrl+C handler: {error}");

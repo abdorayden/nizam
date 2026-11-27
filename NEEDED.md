@@ -371,7 +371,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Call `log_interrupt`.
 - [X] Return a partial `Execution` report.
 - [X] Exit with code 130 from the CLI.
-- [ ] Optional: second Ctrl+C exits immediately.
+- [X] Optional: second Ctrl+C exits immediately.
 - [ ] Add a test that sets the flag programmatically and asserts clean termination.
 - [ ] Document the limitation: grandchildren may survive unless process groups are used.
 
