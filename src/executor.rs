@@ -1,6 +1,6 @@
 //! Fixed worker pool for running task processes.
 
-use crate::logs::{log_end, log_start, log_task_error, log_timeout};
+use crate::logs::{log_end_with_duration, log_start, log_task_error, log_timeout};
 use crate::process::{self, ProcInfo, TaskState};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SendError, Sender};
@@ -143,7 +143,7 @@ fn run_job(job: Job) -> JobResult {
     } else {
         info.status.code()
     };
-    log_end(&job.task_id, code);
+    log_end_with_duration(&job.task_id, code, Some(info.duration_ms));
 
     JobResult {
         task_id: job.task_id,

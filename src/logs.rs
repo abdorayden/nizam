@@ -19,10 +19,24 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::process;
 use std::thread;
+use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::engine::Execution;
 use crate::process::TaskState;
+
+static LOG_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static LOG_JSON: AtomicBool = AtomicBool::new(false);
+static MIN_LEVEL: AtomicU8 = AtomicU8::new(0);
+static RUN_ID: OnceLock<String> = OnceLock::new();
+static LOG_FILE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+
+pub fn configure(json: bool, level: &str, file: Option<&str>) {
+    LOG_JSON.store(json, Ordering::Relaxed);
+    MIN_LEVEL.store(match level.to_ascii_lowercase().as_str() { "warning" => 1, "error" => 2, _ => 0 }, Ordering::Relaxed);
+    if let Some(file) = file { *LOG_FILE.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner()) = Some(file.to_string()); }
+}
 
 // les niveaux ta3 log
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,12 +94,16 @@ fn date_from_days(days: i64) -> (i64, u32, u32) {
 
 // nketbou ligne f console, w ila NIZAM_LOG_FILE mawjoud nzidouha f fichier
 fn write_line(line: &str, level: LogLevel) {
+    let rank = match level { LogLevel::Info => 0, LogLevel::Warning => 1, LogLevel::Error => 2 };
+    if rank < MIN_LEVEL.load(Ordering::Relaxed) { return; }
+    let _guard = LOG_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap_or_else(|e| e.into_inner());
     match level {
         LogLevel::Error | LogLevel::Warning => eprintln!("{line}"),
         LogLevel::Info => println!("{line}"),
     }
 
-    if let Ok(path) = env::var("NIZAM_LOG_FILE") {
+    let configured = LOG_FILE.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(path) = configured.or_else(|| env::var("NIZAM_LOG_FILE").ok()) {
         match OpenOptions::new().create(true).append(true).open(&path) {
             Ok(mut file) => {
                 if let Err(error) = writeln!(file, "{line}") {
@@ -103,27 +121,46 @@ fn write_line(line: &str, level: LogLevel) {
 // n9edrou nrj3ouh men make_entry w n'affichiwouh b log_entry
 #[derive(Debug, Clone)]
 pub struct LogEntry {
+    pub run_id: String,
     pub timestamp: String,
     pub level: LogLevel,
     pub pid: u32,
     pub thread_id: thread::ThreadId,
     pub task: Option<String>,
     pub message: String,
+    pub event: String,
+    pub duration_ms: Option<u64>,
 }
 
 impl LogEntry {
     pub fn new (level: LogLevel, task: Option<&str>, message: &str) -> Self {
+        let lower = message.to_ascii_lowercase();
+        let event = if lower.starts_with("start") { "start" }
+            else if lower.starts_with("end") { "end" }
+            else if lower.contains("timeout") { "timeout" }
+            else if lower.starts_with("skipped") { "skip" }
+            else if lower.contains("interrupted") { "interrupt" }
+            else if lower.contains("failed") || level == LogLevel::Error { "error" }
+            else if lower.contains("level(s)") { "summary" }
+            else { "message" }.to_string();
+        let duration_ms = message.split_whitespace().find_map(|part| part.strip_prefix("duration_ms=").and_then(|value| value.parse().ok()));
         LogEntry {
+            run_id: RUN_ID.get_or_init(|| format!("{}-{}", process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos())).clone(),
             timestamp: timestamp(),
             level,
             pid: process::id(),
             thread_id: thread::current().id(),
             task: task.map(str::to_string),
             message: message.to_string(),
+            event,
+            duration_ms,
         }
     }
     // nwajdo ligne kamla men les champs ta3 struct
     pub fn line(&self) -> String {
+        if LOG_JSON.load(Ordering::Relaxed) {
+            return serde_json::json!({"run_id":self.run_id,"timestamp":self.timestamp,"level":level_name(self.level),"pid":self.pid,"thread_id":format!("{:?}",self.thread_id),"task":self.task,"message":self.message,"event":self.event,"duration_ms":self.duration_ms}).to_string();
+        }
         format!(
             "{} [{:7}] pid={} thread={:?} task={} {}",
             self.timestamp,
@@ -171,14 +208,18 @@ pub fn log_start(task: &str, cmd: &str) {
 
 // nloggiw fin ta3 tâche m3a code de retour
 pub fn log_end(task: &str, code: Option<i32>) {
+    log_end_with_duration(task, code, None);
+}
+
+pub fn log_end_with_duration(task: &str, code: Option<i32>, duration_ms: Option<u64>) {
     let level = match code {
         Some(0) | None => LogLevel::Info,
         Some(_) => LogLevel::Error,
     };
 
     match code {
-        Some(code) => log(level, Some(task), &format!("end code={code}")),
-        None => log(level, Some(task), "end"),
+        Some(code) => log(level, Some(task), &format!("end code={code} duration_ms={}", duration_ms.unwrap_or_default())),
+        None => log(level, Some(task), &format!("end duration_ms={}", duration_ms.unwrap_or_default())),
     }
 }
 
