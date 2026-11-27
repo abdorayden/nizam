@@ -3,6 +3,7 @@ use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 
 pub mod engine;
+pub mod executor;
 pub mod json;
 pub mod kahn;
 pub mod process;
