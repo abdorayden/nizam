@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
 
 use nizam::engine::Engine;
 use nizam::process::TaskState;
@@ -63,6 +64,17 @@ fn fail_cmd() -> String {
 #[cfg(target_os = "windows")]
 fn fail_cmd() -> String {
     "cmd /C exit 1".to_string()
+}
+
+#[cfg(target_os = "linux")]
+fn timeout_script(dir: &Path) -> PathBuf {
+    let path = dir.join("timeout.sh");
+    fs::write(
+        &path,
+        "#!/bin/sh\nprintf 'captured stdout\\n'\nprintf 'captured stderr\\n' >&2\nexec sleep 5\n",
+    )
+    .unwrap();
+    path
 }
 
 // execution
@@ -151,6 +163,64 @@ fn records_failed_tasks() {
 
     assert_eq!(report.results.len(), 1);
     assert!(!report.results[0].is_ok());
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn per_task_timeout_kills_process_captures_output_and_skips_dependents() {
+    let dir = tmp_dir("per_task_timeout");
+    let script = timeout_script(&dir);
+    let body = format!(
+        r#"{{
+            "tasks": {{
+                "slow": {{ "cmd": "sh {}", "timeout": 0.2 }},
+                "after": {{ "cmd": "echo should not run", "deps": ["slow"] }}
+            }}
+        }}"#,
+        json_path(&script),
+    );
+    let path = write_template(&dir, "template.json", &body);
+    let started = Instant::now();
+
+    let report = Engine::new(path.to_str().unwrap())
+        .execute(noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+
+    let slow = report.results.iter().find(|info| info.task_id == "slow").unwrap();
+    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    assert!(started.elapsed().as_secs_f64() < 2.0);
+    assert_eq!(slow.state, TaskState::TimedOut);
+    assert!(!slow.never_run);
+    assert!(slow.out.as_ref().unwrap().stdout.starts_with(b"captured stdout"));
+    assert!(slow.err.as_deref().unwrap().contains("captured stderr"));
+    assert_eq!(after.state, TaskState::Skipped);
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn global_timeout_applies_when_task_timeout_is_absent() {
+    let dir = tmp_dir("global_timeout");
+    let script = timeout_script(&dir);
+    let body = format!(
+        r#"{{
+            "timeout": 0.2,
+            "tasks": {{
+                "slow": {{ "cmd": "sh {}" }}
+            }}
+        }}"#,
+        json_path(&script),
+    );
+    let path = write_template(&dir, "template.json", &body);
+
+    let report = Engine::new(path.to_str().unwrap())
+        .execute(noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+
+    assert_eq!(report.results[0].state, TaskState::TimedOut);
 
     fs::remove_dir_all(&dir).ok();
 }
