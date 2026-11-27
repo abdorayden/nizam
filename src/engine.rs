@@ -227,6 +227,16 @@ impl Engine {
         warning: LogingWarning,
         note: LogingNote,
     ) -> Option<Execution> {
+        self.execute_with(options, error, warning, note)
+    }
+
+    pub fn execute_with(
+        &self,
+        options: ExecutionOptions,
+        error: LogingError,
+        warning: LogingWarning,
+        note: LogingNote,
+    ) -> Option<Execution> {
         let interrupt = options.interrupt;
         let (mut model, schedule) = self.prepare(error)?;
 
