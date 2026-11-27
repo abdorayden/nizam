@@ -4,9 +4,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Instant;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
 
-use nizam::engine::Engine;
+use nizam::engine::{Engine, ExecutionOptions};
 use nizam::process::TaskState;
 
 // helpers
@@ -221,6 +224,70 @@ fn global_timeout_applies_when_task_timeout_is_absent() {
         .expect("engine should run");
 
     assert_eq!(report.results[0].state, TaskState::TimedOut);
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn programmatic_interrupt_stops_child_and_returns_cancelled_pending_tasks() {
+    let dir = tmp_dir("interrupt");
+    let script = dir.join("interrupt.sh");
+    let started_file = dir.join("started");
+    fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\n: > {}\nexec sleep 5\n",
+            json_path(&started_file)
+        ),
+    )
+    .unwrap();
+    let body = format!(
+        r#"{{
+            "limite_tasks": 1,
+            "tasks": {{
+                "slow": {{ "cmd": "sh {}" }},
+                "after": {{ "cmd": "echo should not run", "deps": ["slow"] }}
+            }}
+        }}"#,
+        json_path(&script),
+    );
+    let path = write_template(&dir, "template.json", &body);
+    let interrupt = Arc::new(AtomicBool::new(false));
+    let engine_interrupt = Arc::clone(&interrupt);
+    let template_path = path.to_string_lossy().into_owned();
+    let runner = thread::spawn(move || {
+        Engine::new(&template_path).execute_with_options(
+            ExecutionOptions {
+                interrupt: engine_interrupt,
+            },
+            noop_error,
+            noop_warning,
+            noop_note,
+        )
+    });
+
+    let startup_deadline = Instant::now() + Duration::from_secs(2);
+    while !started_file.exists() && Instant::now() < startup_deadline {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(started_file.exists(), "the child process should start");
+
+    let interrupt_started = Instant::now();
+    interrupt.store(true, Ordering::SeqCst);
+    let report = runner
+        .join()
+        .expect("engine thread should join")
+        .expect("engine should return a partial report");
+
+    assert!(interrupt_started.elapsed() < Duration::from_secs(2));
+    assert!(report.interrupted);
+    let slow = report.results.iter().find(|info| info.task_id == "slow").unwrap();
+    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    assert_eq!(slow.state, TaskState::Cancelled);
+    assert!(!slow.never_run);
+    assert_eq!(after.state, TaskState::Cancelled);
+    assert!(after.never_run);
 
     fs::remove_dir_all(&dir).ok();
 }
