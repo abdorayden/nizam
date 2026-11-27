@@ -186,7 +186,7 @@ impl Engine {
         warning: LogingWarning,
         note: LogingNote,
     ) -> Option<Execution> {
-        let _interrupt = options.interrupt;
+        let interrupt = options.interrupt;
         let (mut model, schedule) = self.prepare(error)?;
 
         if model.timeout.is_some_and(|timeout| timeout <= 0.0) {
@@ -273,6 +273,7 @@ impl Engine {
                 let sender = completed_tx.clone();
                 let thread_task_id = task_id.clone();
                 let thread_cmd = cmd.clone();
+                let worker_interrupt = Arc::clone(&interrupt);
                 let task_started_offset_ms = execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
                 let task_started_at = Instant::now();
                 let thread_spawned_at = task_started_at;
@@ -281,28 +282,40 @@ impl Engine {
                     .spawn(move || {
                         log_start(&thread_task_id, &thread_cmd);
 
-                        let mut info = match process::run_cmd_async(thread_cmd.clone()) {
-                            Ok(child) => process::wait_child_with_timeout(
+                        let mut info = if worker_interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+                            process::ProcInfo::cancelled(
+                                thread_task_id.clone(),
                                 thread_cmd,
-                                child,
-                                task_timeout,
-                            ),
-                            Err(spawn_error) => {
-                                process::spawn_failure(thread_cmd, spawn_error)
+                                "interrupted by user".to_string(),
+                                true,
+                            )
+                        } else {
+                            match process::run_cmd_async(thread_cmd.clone()) {
+                                Ok(child) => process::wait_child_with_timeout_and_interrupt(
+                                    thread_cmd,
+                                    child,
+                                    task_timeout,
+                                    Some(worker_interrupt),
+                                ),
+                                Err(spawn_error) => {
+                                    process::spawn_failure(thread_cmd, spawn_error)
+                                }
                             }
                         };
                         info.task_id = thread_task_id.clone();
                         info.started_offset_ms = task_started_offset_ms;
                         info.duration_ms = task_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
 
-                        if info.state == TaskState::TimedOut {
-                            log_timeout(&thread_task_id);
-                        } else if info.state != TaskState::Succeeded {
-                            let detail = info.err.as_deref().unwrap_or("task failed");
-                            log_task_error(&thread_task_id, detail);
+                        match info.state {
+                            TaskState::TimedOut => log_timeout(&thread_task_id),
+                            TaskState::Cancelled | TaskState::Succeeded => {}
+                            TaskState::Failed | TaskState::Skipped => {
+                                let detail = info.err.as_deref().unwrap_or("task failed");
+                                log_task_error(&thread_task_id, detail);
+                            }
                         }
 
-                        let code = if info.never_run {
+                        let code = if info.never_run || info.state == TaskState::Cancelled {
                             None
                         } else {
                             info.status.code()

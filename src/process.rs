@@ -13,6 +13,8 @@ use std::process::{
 };
 
 use std::io::{Read, Result};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -81,6 +83,22 @@ impl ProcInfo {
         }
     }
 
+    /// Creates a result for a task cancelled before a child process started.
+    pub fn cancelled(task_id: String, cmd: String, reason: String, never_run: bool) -> Self {
+        Self {
+            task_id,
+            cmd,
+            state: TaskState::Cancelled,
+            reason: Some(reason),
+            duration_ms: 0,
+            started_offset_ms: 0,
+            status: ExitStatus::default(),
+            err: None,
+            out: None,
+            never_run,
+        }
+    }
+
     /// Returns whether the process exited successfully, preserving the
     /// method's existing exit-status-based behavior.
     pub fn is_ok(&self) -> bool {
@@ -99,8 +117,27 @@ pub fn wait_child(cmd: String, child: Child) -> ProcInfo {
 /// output streams without allowing either pipe to fill and block the child.
 pub fn wait_child_with_timeout(
     cmd: String,
+    child: Child,
+    timeout: Option<Duration>,
+) -> ProcInfo {
+    wait_child_with_timeout_and_interrupt(cmd, child, timeout, None)
+}
+
+/// Waits for a child while also watching the shared interrupt flag.
+pub fn wait_child_with_timeout_and_interrupt(
+    cmd: String,
+    child: Child,
+    timeout: Option<Duration>,
+    interrupt: Option<Arc<AtomicBool>>,
+) -> ProcInfo {
+    wait_child_with_control(cmd, child, timeout, interrupt)
+}
+
+fn wait_child_with_control(
+    cmd: String,
     mut child: Child,
     timeout: Option<Duration>,
+    interrupt: Option<Arc<AtomicBool>>,
 ) -> ProcInfo {
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
@@ -109,9 +146,27 @@ pub fn wait_child_with_timeout(
 
     let deadline = timeout.and_then(|duration| Instant::now().checked_add(duration));
     let mut timed_out = false;
+    let mut cancelled = false;
     let mut wait_error = None;
 
     let status = loop {
+        if interrupt
+            .as_ref()
+            .is_some_and(|flag| flag.load(Ordering::SeqCst))
+        {
+            cancelled = true;
+            if let Err(error) = child.kill() {
+                wait_error = Some(error.to_string());
+            }
+            match child.wait() {
+                Ok(status) => break status,
+                Err(error) => {
+                    wait_error.get_or_insert_with(|| error.to_string());
+                    break ExitStatus::default();
+                }
+            }
+        }
+
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) => {
@@ -169,6 +224,9 @@ pub fn wait_child_with_timeout(
         info.reason = timeout.map(|duration| {
             format!("task exceeded timeout of {:.3} seconds", duration.as_secs_f64())
         });
+    } else if cancelled {
+        info.state = TaskState::Cancelled;
+        info.reason = Some("interrupted by user".to_string());
     }
 
     info
