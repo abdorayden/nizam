@@ -38,4 +38,4 @@ jobs:
       - name: Install Python wheel
         run: python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', glob.glob('dist/*.whl')[0]])"
       - name: Run Python tests
-        run: python -m pytest -q
+        run: python -c "import os,subprocess,sys,tempfile; result=subprocess.run([sys.executable, '-m', 'pytest', '-q', os.path.abspath('tests')], cwd=tempfile.gettempdir()); sys.exit(result.returncode)"
