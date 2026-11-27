@@ -222,11 +222,16 @@ pub fn log_report(report: &Execution, elapsed: Duration) {
         .iter()
         .filter(|info| info.state == TaskState::Skipped)
         .count();
-    let ok = report.results.len() - failed - skipped_results;
+    let cancelled = report
+        .results
+        .iter()
+        .filter(|info| info.state == TaskState::Cancelled)
+        .count();
+    let ok = report.results.len() - failed - skipped_results - cancelled;
     let skipped = skipped_results + report.schedule.order.len() - report.results.len();
 
     let summary = format!(
-        "{} level(s), {ok} ok, {failed} failed, {skipped} skipped, {:.2?}",
+        "{} level(s), {ok} ok, {failed} failed, {skipped} skipped, {cancelled} cancelled, {:.2?}",
         report.schedule.levels.len(),
         elapsed
     );
