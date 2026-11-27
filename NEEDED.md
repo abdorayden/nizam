@@ -424,16 +424,16 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 8 — Logging and CLI
 
-- [ ] Add `run_id` to `LogEntry`.
-- [ ] Add `event` and `duration_ms` to `LogEntry`.
-- [ ] Add a global `Mutex` around console/file writes.
-- [ ] Add JSONL output (`--log-format json`).
-- [ ] Add `--log-level`.
-- [ ] Keep `NIZAM_LOG_FILE` working.
-- [ ] Add `clap` and implement all CLI flags from section 7.
-- [ ] Add `--check`, `--report-json`, `--report-csv`, `--dot`.
-- [ ] Validate input and use exit codes 0/1/2/130.
-- [ ] Add CLI tests with `env!("CARGO_BIN_EXE_nizam")`.
+- [X] Add `run_id` to `LogEntry`.
+- [X] Add `event` and `duration_ms` to `LogEntry`.
+- [X] Add a global `Mutex` around console/file writes.
+- [X] Add JSONL output (`--log-format json`).
+- [X] Add `--log-level`.
+- [X] Keep `NIZAM_LOG_FILE` working.
+- [X] Add `clap` and implement all CLI flags from section 7.
+- [X] Add `--check`, `--report-json`, `--report-csv`, `--dot`.
+- [X] Validate input and use exit codes 0/1/2/130.
+- [X] Add CLI tests with `env!("CARGO_BIN_EXE_nizam")`.
 
 ### Phase 9 — Python high-level layer
 
