@@ -22,6 +22,7 @@ fn make_tasks(items: &[(&str, &[&str])]) -> HashMap<String, TaskOptions> {
         let task = TaskOptions {
             cmd: Cmd::SimplCmd(format!("echo {id}")),
             deps: dep_list,
+            timeout: None,
         };
 
         // w nzidouha fi map

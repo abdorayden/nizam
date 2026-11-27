@@ -101,6 +101,8 @@ pub struct TaskOptions {
     pub cmd: Cmd,
     #[serde(default)]
     pub deps: Vec<String>,
+    #[serde(default)]
+    pub timeout: Option<f64>,
 }
 
 pub type Tasks = HashMap<String, TaskOptions>;
@@ -115,6 +117,8 @@ pub struct Model {
     pub exit_on_first_error: Option<bool>, // this field makes the engine exit on first error
     #[serde(default)]
     pub cancel_dependents_on_failure: Option<bool>,
+    #[serde(default)]
+    pub timeout: Option<f64>,
     pub bind: Option<Bindings>,
     #[serde(default)]
     pub uses: Option<Uses>,
@@ -341,6 +345,7 @@ impl EngineTemplate {
             limite_tasks: og_model.limite_tasks,
             exit_on_first_error: og_model.exit_on_first_error,
             cancel_dependents_on_failure: og_model.cancel_dependents_on_failure,
+            timeout: og_model.timeout,
             bind: og_model.bind,
             uses: None,
             tasks: Tasks::new(),
@@ -357,6 +362,7 @@ impl EngineTemplate {
                 TaskOptions {
                     cmd,
                     deps: option.deps,
+                    timeout: option.timeout,
                 },
             );
         }
