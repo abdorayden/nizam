@@ -63,6 +63,8 @@ impl ProcInfo {
         }
     }
 
+    /// Returns whether the process exited successfully, preserving the
+    /// method's existing exit-status-based behavior.
     pub fn is_ok(&self) -> bool {
         self.status.success()
     }

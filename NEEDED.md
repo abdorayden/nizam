@@ -325,7 +325,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 - [X] Add `TaskState` enum in `src/process.rs` or a new `src/task.rs`.
 - [X] Extend `ProcInfo` with `task_id`, `state`, `reason`, `duration_ms`, `started_offset_ms`.
-- [ ] Keep `ProcInfo::is_ok()` compatible.
+- [X] Keep `ProcInfo::is_ok()` compatible.
 - [ ] Add `cancel_dependents_on_failure: Option<bool>` to `Model` in `src/json.rs` (default `true` in the engine).
 - [ ] Update `engine.rs`:
   - [ ] maintain per-task state;
