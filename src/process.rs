@@ -63,6 +63,22 @@ impl ProcInfo {
         }
     }
 
+    /// Creates a result for a task that was skipped before its process started.
+    pub fn skipped(task_id: String, cmd: String, reason: String) -> Self {
+        Self {
+            task_id,
+            cmd,
+            state: TaskState::Skipped,
+            reason: Some(reason),
+            duration_ms: 0,
+            started_offset_ms: 0,
+            status: ExitStatus::default(),
+            err: None,
+            out: None,
+            never_run: true,
+        }
+    }
+
     /// Returns whether the process exited successfully, preserving the
     /// method's existing exit-status-based behavior.
     pub fn is_ok(&self) -> bool {

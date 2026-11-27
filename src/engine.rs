@@ -7,10 +7,10 @@
 ///  task_manager.rs
 ///
 
-use super::json::{EngineTemplate, Model};
+use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
 use super::logs::{log_end, log_start, log_task_error};
-use super::process::{self, ProcInfo};
+use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::mpsc;
@@ -54,6 +54,48 @@ fn release_dependents(
                 }
             }
         }
+    }
+}
+
+fn skip_descendants(
+    failed_task: &str,
+    dependents: &HashMap<String, Vec<String>>,
+    tasks: &Tasks,
+    task_states: &mut HashMap<String, TaskState>,
+    completed_results: &mut HashMap<String, ProcInfo>,
+    ready: &mut BTreeSet<String>,
+) {
+    let mut pending = dependents
+        .get(failed_task)
+        .cloned()
+        .unwrap_or_default();
+    let mut visited = BTreeSet::new();
+
+    while let Some(task_id) = pending.pop() {
+        if !visited.insert(task_id.clone()) {
+            continue;
+        }
+
+        if let Some(children) = dependents.get(&task_id) {
+            pending.extend(children.iter().cloned());
+        }
+
+        if task_states.contains_key(&task_id) {
+            continue;
+        }
+
+        ready.remove(&task_id);
+        let cmd = tasks
+            .get(&task_id)
+            .and_then(|task| task.cmd.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let reason = format!("dependency `{failed_task}` failed");
+        task_states.insert(task_id.clone(), TaskState::Skipped);
+        completed_results.insert(
+            task_id.clone(),
+            ProcInfo::skipped(task_id, cmd, reason),
+        );
     }
 }
 
@@ -112,7 +154,7 @@ impl Engine {
         let (model, schedule) = self.prepare(error)?;
 
         let exit_on_first_error = model.exit_on_first_error.unwrap_or(false);
-        let _cancel_dependents_on_failure = model.cancel_dependents_on_failure.unwrap_or(true);
+        let cancel_dependents_on_failure = model.cancel_dependents_on_failure.unwrap_or(true);
 
         let limit = match model.limite_tasks {
             Some(n) if n > 0 => Some(n as usize),
@@ -150,6 +192,7 @@ impl Engine {
             .collect();
         let (completed_tx, completed_rx) = mpsc::channel::<(String, ProcInfo)>();
         let mut completed_results: HashMap<String, ProcInfo> = HashMap::new();
+        let mut task_states: HashMap<String, TaskState> = HashMap::new();
         let mut running = 0usize;
         let mut stop_scheduling = false;
         let execution_started_at = Instant::now();
@@ -220,12 +263,23 @@ impl Engine {
                         info.task_id = task_id.clone();
                         info.started_offset_ms = task_started_offset_ms;
                         info.duration_ms = thread_spawned_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+                        task_states.insert(task_id.clone(), info.state);
                         completed_results.insert(task_id.clone(), info);
 
                         if exit_on_first_error {
                             stop_scheduling = true;
                             note("exit_on_first_error is set, stopping new tasks".to_string());
-                        } else {
+                        }
+                        if cancel_dependents_on_failure {
+                            skip_descendants(
+                                &task_id,
+                                &dependents,
+                                &model.tasks,
+                                &mut task_states,
+                                &mut completed_results,
+                                &mut ready,
+                            );
+                        } else if !exit_on_first_error {
                             release_dependents(&task_id, &dependents, &mut remaining_deps, &mut ready);
                         }
                     }
@@ -241,11 +295,26 @@ impl Engine {
                 .expect("task waiter thread should report its result");
             running -= 1;
             let failed = info.never_run || !info.is_ok();
+            task_states.insert(task_id.clone(), info.state);
             completed_results.insert(task_id.clone(), info);
 
-            if failed && exit_on_first_error {
-                stop_scheduling = true;
-                note("exit_on_first_error is set, stopping new tasks".to_string());
+            if failed {
+                if exit_on_first_error && !stop_scheduling {
+                    stop_scheduling = true;
+                    note("exit_on_first_error is set, stopping new tasks".to_string());
+                }
+                if cancel_dependents_on_failure {
+                    skip_descendants(
+                        &task_id,
+                        &dependents,
+                        &model.tasks,
+                        &mut task_states,
+                        &mut completed_results,
+                        &mut ready,
+                    );
+                } else if !exit_on_first_error {
+                    release_dependents(&task_id, &dependents, &mut remaining_deps, &mut ready);
+                }
             } else {
                 release_dependents(&task_id, &dependents, &mut remaining_deps, &mut ready);
             }

@@ -327,11 +327,11 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Extend `ProcInfo` with `task_id`, `state`, `reason`, `duration_ms`, `started_offset_ms`.
 - [X] Keep `ProcInfo::is_ok()` compatible.
 - [X] Add `cancel_dependents_on_failure: Option<bool>` to `Model` in `src/json.rs` (default `true` in the engine).
-- [ ] Update `engine.rs`:
-  - [ ] maintain per-task state;
-  - [ ] on failure, traverse `dependents` and mark all transitive descendants `Skipped`;
-  - [ ] record skipped tasks in `results` with `never_run=true` and a reason;
-  - [ ] keep `exit_on_first_error` as a separate global stop.
+- [X] Update `engine.rs`:
+  - [X] maintain per-task state;
+  - [X] on failure, traverse `dependents` and mark all transitive descendants `Skipped`;
+  - [X] record skipped tasks in `results` with `never_run=true` and a reason;
+  - [X] keep `exit_on_first_error` as a separate global stop.
 - [ ] Update `logs.rs` with `log_skip`.
 - [ ] Update `lib.rs` to expose `state`, `task_id`, `reason`, `duration_ms`.
 - [ ] Add tests:
