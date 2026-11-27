@@ -14,3 +14,4 @@ pyo3 = {version = "0.23", features = ["extension-module", "abi3-py38"]}
 serde = { version = "=1.0.229" , features = ["derive"]}
 serde_json = "1.0.154"
 ctrlc = "3"
+clap = { version = "4", features = ["derive"] }

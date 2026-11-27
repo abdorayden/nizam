@@ -175,6 +175,10 @@ impl Engine {
         }
     }
 
+    pub fn check(&self, error: LogingError) -> Option<KahnResult> {
+        self.prepare(error).map(|(_, schedule)| schedule)
+    }
+
     /// validates the template and computes the schedule without running anything.
     /// reports through `error` and returns `None` when the template is not runnable.
     fn prepare(&self, error: LogingError) -> Option<(Model, KahnResult)> {

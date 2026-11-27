@@ -1,13 +1,30 @@
-use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
+use clap::Parser;
 
 use nizam::engine::{Engine, ExecutionMode, ExecutionOptions};
 use nizam::logs::{log_error, log_note, log_report, log_warning};
 use nizam::process::TaskState;
+
+#[derive(Parser, Debug)]
+#[command(version, about = "DAG based task runner")]
+struct Args {
+    #[arg(value_name="TEMPLATE", num_args=0..)] paths: Vec<PathBuf>,
+    #[arg(long)] sequential: bool,
+    #[arg(long)] workers: Option<usize>,
+    #[arg(long)] timeout: Option<f64>,
+    #[arg(long, action=clap::ArgAction::Set)] cancel_dependents: Option<bool>,
+    #[arg(long)] check: bool,
+    #[arg(long)] report_json: Option<PathBuf>,
+    #[arg(long)] report_csv: Option<PathBuf>,
+    #[arg(long)] dot: Option<PathBuf>,
+    #[arg(long)] log_file: Option<String>,
+    #[arg(long, value_parser=["text", "json"], default_value="text")] log_format: String,
+    #[arg(long, value_parser=["info", "warning", "error"], default_value="info")] log_level: String,
+}
 
 fn json_files(dir: &Path) -> Vec<PathBuf> {
     match fs::read_dir(dir) {
@@ -48,6 +65,8 @@ fn collect_paths(args: &[String]) -> Vec<PathBuf> {
 }
 
 fn main() {
+    let args = Args::parse();
+    nizam::logs::configure(args.log_format == "json", &args.log_level, args.log_file.as_deref());
     let interrupt = Arc::new(AtomicBool::new(false));
     let interrupt_handler_flag = Arc::clone(&interrupt);
     let interrupt_count = Arc::new(AtomicUsize::new(0));
@@ -62,48 +81,12 @@ fn main() {
         std::process::exit(1);
     }
 
-    let args: Vec<String> = env::args().skip(1).collect();
-    let mut sequential = false;
-    let mut workers = None;
-    let mut paths_args = Vec::new();
-    let mut report_json: Option<PathBuf> = None;
-    let mut report_csv: Option<PathBuf> = None;
-    let mut args = args.into_iter();
-    while let Some(arg) = args.next() {
-        if arg == "--sequential" {
-            sequential = true;
-        } else if arg == "--workers" {
-            let Some(value) = args.next() else {
-                eprintln!("--workers requires a positive integer");
-                std::process::exit(2);
-            };
-            match value.parse::<usize>() {
-                Ok(count) => workers = Some(count),
-                Err(_) => {
-                    eprintln!("invalid worker count `{value}`");
-                    std::process::exit(2);
-                }
-            }
-        } else if let Some(value) = arg.strip_prefix("--workers=") {
-            match value.parse::<usize>() {
-                Ok(count) => workers = Some(count),
-                Err(_) => {
-                    eprintln!("invalid worker count `{value}`");
-                    std::process::exit(2);
-                }
-            }
-        } else if arg == "--report-json" || arg == "--report-csv" {
-            let Some(value) = args.next() else { eprintln!("{arg} requires an output path"); std::process::exit(2); };
-            if arg == "--report-json" { report_json = Some(value.into()); } else { report_csv = Some(value.into()); }
-        } else {
-            paths_args.push(arg);
-        }
-    }
+    let paths_args = args.paths.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>();
     let paths = collect_paths(&paths_args);
 
     if paths.is_empty() {
         eprintln!("no json templates found (looked in `templates/`)");
-        std::process::exit(1);
+        std::process::exit(2);
     }
 
     let mut failed = 0usize;
@@ -113,18 +96,37 @@ fn main() {
     for path in &paths {
         println!("\n== {} ==", path.display());
 
-        let engine = Engine::new(path.to_str().expect("template path must be valid utf-8"));
+        let mut engine = Engine::new(path.to_str().expect("template path must be valid utf-8"));
+        if args.workers == Some(0) { eprintln!("--workers must be positive"); std::process::exit(2); }
+        if let Some(timeout) = args.timeout {
+            if !timeout.is_finite() || timeout <= 0.0 { eprintln!("--timeout must be a positive number"); std::process::exit(2); }
+        }
+        if let Ok(model) = engine.template.model.as_mut() {
+            if let Some(timeout) = args.timeout { model.timeout = Some(timeout); }
+            if let Some(value) = args.cancel_dependents { model.cancel_dependents_on_failure = Some(value); }
+        }
+        if args.check {
+            match engine.check(log_error) { Some(schedule) => { println!("valid: {} task(s), {} level(s)", schedule.order.len(), schedule.levels.len()); continue; }, None => std::process::exit(2) }
+        }
+        if let Some(dot) = &args.dot {
+            let Some(schedule) = engine.check(log_error) else { std::process::exit(2) };
+            let model = engine.template.parse();
+            let mut graph = String::from("digraph tasks {\n");
+            for id in &schedule.order { graph.push_str(&format!("  \"{id}\";\n")); for dep in &model.tasks[id].deps { graph.push_str(&format!("  \"{dep}\" -> \"{id}\";\n")); } }
+            if let Err(e) = fs::write(dot, graph + "}\n") { eprintln!("cannot write DOT {}: {e}",dot.display()); std::process::exit(2); }
+            continue;
+        }
         let start = Instant::now();
 
         match engine.execute_with_options(
             ExecutionOptions {
                 interrupt: Arc::clone(&interrupt),
-                mode: if sequential {
+                mode: if args.sequential {
                     ExecutionMode::Sequential
                 } else {
                     ExecutionMode::Parallel
                 },
-                workers,
+                workers: args.workers,
             },
             log_error,
             log_warning,
@@ -132,10 +134,10 @@ fn main() {
         ) {
             Some(report) => {
                 log_report(&report, start.elapsed());
-                if let Some(path) = &report_json {
+                if let Some(path) = &args.report_json {
                     if let Err(error) = fs::write(path, serde_json::to_vec_pretty(&report.stats).unwrap_or_default()) { eprintln!("could not write report {}: {error}", path.display()); }
                 }
-                if let Some(path) = &report_csv {
+                if let Some(path) = &args.report_csv {
                     let s = &report.stats;
                     let content = format!("work_ms,critical_path_ms,critical_path_tasks,theoretical_speedup,planned_work,planned_critical_path,planned_critical_path_tasks,planned_theoretical_speedup\n{},{},{},{},{},{},{},{}\n",s.work_ms,s.critical_path_ms,s.critical_path_tasks.join(";"),s.theoretical_speedup,s.planned_work,s.planned_critical_path,s.planned_critical_path_tasks.join(";"),s.planned_theoretical_speedup);
                     if let Err(error) = fs::write(path, content) { eprintln!("could not write report {}: {error}", path.display()); }
@@ -159,10 +161,12 @@ fn main() {
             }
             None => {
                 println!("  template could not be executed");
-                failed += 1;
+                std::process::exit(2);
             }
         }
     }
+
+    if args.check || args.dot.is_some() { return; }
 
     println!(
         "\n{}/{} template(s) completed successfully",
