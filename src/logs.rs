@@ -186,6 +186,15 @@ pub fn log_task_error(task: &str, message: &str) {
     log(LogLevel::Error, Some(task), message);
 }
 
+/// Logs that a task was skipped because one of its dependencies failed.
+pub fn log_skip(task: &str, reason: &str) {
+    log(
+        LogLevel::Warning,
+        Some(task),
+        &format!("skipped: {reason}"),
+    );
+}
+
 // timeout ta3 tâche
 pub fn log_timeout(task: &str) {
     log(LogLevel::Error, Some(task), "timeout");

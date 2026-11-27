@@ -9,7 +9,7 @@
 
 use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
-use super::logs::{log_end, log_start, log_task_error};
+use super::logs::{log_end, log_skip, log_start, log_task_error};
 use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
@@ -91,6 +91,7 @@ fn skip_descendants(
             .unwrap_or_default()
             .to_string();
         let reason = format!("dependency `{failed_task}` failed");
+        log_skip(&task_id, &reason);
         task_states.insert(task_id.clone(), TaskState::Skipped);
         completed_results.insert(
             task_id.clone(),
