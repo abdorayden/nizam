@@ -6,3 +6,13 @@ build-backend = "maturin"
 name = "nizam"
 version = "0.1.0"
 requires-python = ">=3.8"
+
+[project.scripts]
+nizam = "nizam.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.maturin]
+module-name = "nizam._core"
+python-source = "."
