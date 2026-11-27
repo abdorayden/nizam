@@ -63,7 +63,13 @@ fn main() {
     }
 
     let args: Vec<String> = env::args().skip(1).collect();
-    let paths = collect_paths(&args);
+    let sequential = args.iter().any(|arg| arg == "--sequential");
+    let paths_args: Vec<String> = args
+        .iter()
+        .filter(|arg| arg.as_str() != "--sequential")
+        .cloned()
+        .collect();
+    let paths = collect_paths(&paths_args);
 
     if paths.is_empty() {
         eprintln!("no json templates found (looked in `templates/`)");
@@ -83,7 +89,11 @@ fn main() {
         match engine.execute_with_options(
             ExecutionOptions {
                 interrupt: Arc::clone(&interrupt),
-                mode: ExecutionMode::Parallel,
+                mode: if sequential {
+                    ExecutionMode::Sequential
+                } else {
+                    ExecutionMode::Parallel
+                },
             },
             log_error,
             log_warning,
