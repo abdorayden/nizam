@@ -1,7 +1,8 @@
-// With exit_on_first_error = false the engine keeps going after a failure.
-// "after" depends on "bad", so it starts only after "bad" finished.
+// Disabling dependent cancellation lets "after" run after "bad" fails.
+// Unrelated tasks also continue because exit_on_first_error is false.
 {
     "exit_on_first_error": false,
+    "cancel_dependents_on_failure": false,
     "tasks": {
         "ok":    { "cmd": "echo starting" },
         "bad":   { "cmd": "false", "deps": ["ok"] },

@@ -339,8 +339,8 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] grandchild skipped;
   - [X] independent branch still runs;
   - [X] `cancel_dependents_on_failure=false` preserves the old behavior.
-- [ ] Update `templates/failures/continue_after_failure.json` to set the flag explicitly.
-- [ ] Add a new cancellation template.
+- [X] Update `templates/failures/continue_after_failure.json` to set the flag explicitly.
+- [X] Add a new cancellation template.
 
 ### Phase 2 — Timeout
 
