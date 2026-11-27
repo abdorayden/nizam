@@ -66,6 +66,8 @@ fn main() {
     }
 
     let mut failed = 0usize;
+    let mut succeeded = 0usize;
+    let mut interrupted = false;
 
     for path in &paths {
         println!("\n== {} ==", path.display());
@@ -85,12 +87,19 @@ fn main() {
                 log_report(&report, start.elapsed());
                 // just for test all report will be executed in execute method
 
+                if report.interrupted {
+                    interrupted = true;
+                    break;
+                }
+
                 if report
                     .results
                     .iter()
                     .any(|info| info.never_run || info.state != TaskState::Succeeded)
                 {
                     failed += 1;
+                } else {
+                    succeeded += 1;
                 }
             }
             None => {
@@ -102,9 +111,13 @@ fn main() {
 
     println!(
         "\n{}/{} template(s) completed successfully",
-        paths.len() - failed,
+        succeeded,
         paths.len()
     );
+
+    if interrupted {
+        std::process::exit(130);
+    }
 
     if failed > 0 {
         std::process::exit(1);

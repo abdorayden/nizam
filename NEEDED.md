@@ -370,7 +370,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] In the scheduler, stop dispatching on interrupt and mark pending tasks `Cancelled`.
 - [X] Call `log_interrupt`.
 - [X] Return a partial `Execution` report.
-- [ ] Exit with code 130 from the CLI.
+- [X] Exit with code 130 from the CLI.
 - [ ] Optional: second Ctrl+C exits immediately.
 - [ ] Add a test that sets the flag programmatically and asserts clean termination.
 - [ ] Document the limitation: grandchildren may survive unless process groups are used.
