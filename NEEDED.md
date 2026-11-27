@@ -373,7 +373,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Exit with code 130 from the CLI.
 - [X] Optional: second Ctrl+C exits immediately.
 - [X] Add a test that sets the flag programmatically and asserts clean termination.
-- [ ] Document the limitation: grandchildren may survive unless process groups are used.
+- [X] Document the limitation: grandchildren may survive unless process groups are used.
 
 ### Phase 4 — Sequential reference mode
 

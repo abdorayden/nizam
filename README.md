@@ -39,6 +39,8 @@ cargo run -- templates/01_parallel_echo.json templates/02_dependency_chain.json
 
 The command exits with a non-zero status if a template cannot be loaded or scheduled, or if any task fails. Commands run by the templates have the same permissions as the user who started Nizam, so review a template before running it.
 
+Press Ctrl+C to request a clean interruption. Nizam stops dispatching tasks, terminates running direct child processes, marks pending tasks as cancelled, and exits with status 130. If a command starts grandchildren, those processes may survive because Nizam does not yet terminate process groups.
+
 ### Python extension
 
 Create a virtual environment, install Maturin, and build the extension in development mode:
