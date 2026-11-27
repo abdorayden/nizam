@@ -12,6 +12,7 @@ use super::kahn::{self, KahnResult};
 use super::executor::{Executor, Job};
 use super::logs::{log_interrupt, log_skip, log_task_error};
 use super::process::{self, ProcInfo, TaskState};
+use super::metrics::{self, ScheduleStats};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::AtomicBool;
@@ -65,6 +66,7 @@ pub struct Execution {
     pub results: Vec<ProcInfo>,
     /// whether the run stopped because an interrupt was requested
     pub interrupted: bool,
+    pub stats: ScheduleStats,
 }
 
 fn release_dependents(
@@ -510,13 +512,15 @@ impl Engine {
             .order
             .iter()
             .filter_map(|task_id| completed_results.remove(task_id))
-            .collect();
+            .collect::<Vec<_>>();
+        let stats = metrics::calculate(&model.tasks, &schedule.order, &results);
 
         Some(Execution {
             model,
             schedule,
             results,
             interrupted,
+            stats,
         })
     }
 

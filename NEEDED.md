@@ -407,7 +407,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] `theoretical_speedup = work / critical_path`;
   - [X] planned metrics using weights and measured metrics using durations.
 - [X] Store per-task start/end/duration in `ProcInfo`.
-- [ ] Add `ScheduleStats` to `Execution`.
+- [X] Add `ScheduleStats` to `Execution`.
 - [ ] Add `--report-json` and `--report-csv`.
 - [ ] Add tests on chain, diamond, parallel, and empty graphs.
 - [ ] Expose stats through the Python wrapper.
