@@ -398,6 +398,54 @@ fn sequential_elapsed_time_is_close_to_sum_of_task_durations() {
     fs::remove_dir_all(&dir).ok();
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn worker_limit_is_respected_with_cli_override() {
+    let dir = tmp_dir("worker_limit");
+    let path = write_template(
+        &dir,
+        "template.json",
+        r#"{
+            "limite_tasks": 4,
+            "tasks": {
+                "a": { "cmd": "sleep 0.2" },
+                "b": { "cmd": "sleep 0.2" },
+                "c": { "cmd": "sleep 0.2" },
+                "d": { "cmd": "sleep 0.2" }
+            }
+        }"#,
+    );
+    let mut options = ExecutionOptions::default();
+    options.workers = Some(2);
+    let report = Engine::new(path.to_str().unwrap())
+        .execute_with(options, noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+
+    let mut events: Vec<(u64, i8)> = report
+        .results
+        .iter()
+        .flat_map(|info| {
+            [
+                (info.started_offset_ms, 1),
+                (info.started_offset_ms + info.duration_ms, -1),
+            ]
+        })
+        .collect();
+    events.sort_by_key(|(time, delta)| (*time, *delta));
+    let mut running = 0i32;
+    let mut maximum_running = 0i32;
+    for (_, delta) in events {
+        running += i32::from(delta);
+        maximum_running = maximum_running.max(running);
+    }
+
+    assert_eq!(report.results.len(), 4);
+    assert!(report.results.iter().all(|info| info.is_ok()));
+    assert_eq!(maximum_running, 2);
+
+    fs::remove_dir_all(&dir).ok();
+}
+
 #[test]
 fn skips_direct_child_after_dependency_failure() {
     let dir = tmp_dir("skip_direct_child");
