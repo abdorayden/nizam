@@ -113,6 +113,8 @@ pub struct Model {
     pub limite_tasks: Option<i32>,
     #[serde(default)]
     pub exit_on_first_error: Option<bool>, // this field makes the engine exit on first error
+    #[serde(default)]
+    pub cancel_dependents_on_failure: Option<bool>,
     pub bind: Option<Bindings>,
     #[serde(default)]
     pub uses: Option<Uses>,
@@ -338,6 +340,7 @@ impl EngineTemplate {
         let mut model = Model {
             limite_tasks: og_model.limite_tasks,
             exit_on_first_error: og_model.exit_on_first_error,
+            cancel_dependents_on_failure: og_model.cancel_dependents_on_failure,
             bind: og_model.bind,
             uses: None,
             tasks: Tasks::new(),

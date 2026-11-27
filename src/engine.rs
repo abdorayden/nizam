@@ -112,6 +112,7 @@ impl Engine {
         let (model, schedule) = self.prepare(error)?;
 
         let exit_on_first_error = model.exit_on_first_error.unwrap_or(false);
+        let _cancel_dependents_on_failure = model.cancel_dependents_on_failure.unwrap_or(true);
 
         let limit = match model.limite_tasks {
             Some(n) if n > 0 => Some(n as usize),
