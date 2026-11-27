@@ -1,6 +1,9 @@
 import json
+import os
 import subprocess
 import sys
+
+import pytest
 
 from nizam import Engine, TaskResult
 from nizam import cli
@@ -12,8 +15,12 @@ def _template(tmp_path, command="true"):
     return path
 
 
+def _success_command():
+    return "cmd /C exit 0" if os.name == "nt" else "true"
+
+
 def test_engine_check_graph_and_run_exposes_results(tmp_path):
-    path = _template(tmp_path)
+    path = _template(tmp_path, _success_command())
     engine = Engine(str(path))
     checked = engine.check()
     assert checked["order"] == ["one"]
@@ -44,7 +51,7 @@ def test_module_cli_init_smoke(tmp_path):
 
 
 def test_python_cli_check_graph_and_report(tmp_path):
-    path = _template(tmp_path)
+    path = _template(tmp_path, _success_command())
     checked = subprocess.run([sys.executable, "-m", "nizam", "check", str(path)], capture_output=True, text=True)
     assert checked.returncode == 0, checked.stderr
     graph = subprocess.run([sys.executable, "-m", "nizam", "graph", str(path)], capture_output=True, text=True)
@@ -60,3 +67,10 @@ def test_cli_maps_keyboard_interrupt_to_130(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(cli, "_run", lambda _args: (_ for _ in ()).throw(KeyboardInterrupt()))
     assert cli.main(["run", str(_template(tmp_path))]) == 130
     assert "interrupted" in capsys.readouterr().err
+
+
+def test_engine_reports_invalid_templates_as_runtime_errors(tmp_path):
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text("{not json", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="cannot load template"):
+        Engine(str(invalid)).check()
