@@ -1,6 +1,7 @@
-import json
-from template import TEMPLATE
+from pathlib import Path
 
-def init_nizam_template():
-    with open("Nizam.json", "w") as fd:
-        fd.write(TEMPLATE.dump())
+from .template import TEMPLATE
+
+
+def init_nizam_template(path="Nizam.json"):
+    Path(path).write_text(TEMPLATE.dump() + "\n", encoding="utf-8")
