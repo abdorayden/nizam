@@ -400,12 +400,12 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 ### Phase 6 — Work and critical path
 
 - [X] Add `weight: Option<f64>` to `TaskOptions`.
-- [ ] Add `src/metrics.rs`:
-  - [ ] `work = Σ duration`;
-  - [ ] `critical_path = max` path sum over the DAG;
-  - [ ] `critical_path_tasks`;
-  - [ ] `theoretical_speedup = work / critical_path`;
-  - [ ] planned metrics using weights and measured metrics using durations.
+- [X] Add `src/metrics.rs`:
+  - [X] `work = Σ duration`;
+  - [X] `critical_path = max` path sum over the DAG;
+  - [X] `critical_path_tasks`;
+  - [X] `theoretical_speedup = work / critical_path`;
+  - [X] planned metrics using weights and measured metrics using durations.
 - [ ] Store per-task start/end/duration in `ProcInfo`.
 - [ ] Add `ScheduleStats` to `Execution`.
 - [ ] Add `--report-json` and `--report-csv`.

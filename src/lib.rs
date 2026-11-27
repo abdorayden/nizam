@@ -9,6 +9,7 @@ pub mod kahn;
 pub mod process;
 pub mod task_manager;
 pub mod logs;
+pub mod metrics;
 
 use crate::engine::{Engine, Execution};
 use crate::logs::{log_error, log_note, log_warning};
