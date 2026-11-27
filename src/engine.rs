@@ -15,6 +15,7 @@ use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::mpsc;
 use std::thread;
+use std::time::Instant;
 
 pub type LogingError = fn (msg: String);
 pub type LogingWarning = fn (msg: String);
@@ -150,6 +151,7 @@ impl Engine {
         let mut completed_results: HashMap<String, ProcInfo> = HashMap::new();
         let mut running = 0usize;
         let mut stop_scheduling = false;
+        let execution_started_at = Instant::now();
 
         note(format!(
             "running {} task(s) with a concurrency limit of {}",
@@ -170,17 +172,23 @@ impl Engine {
                 let sender = completed_tx.clone();
                 let thread_task_id = task_id.clone();
                 let thread_cmd = cmd.clone();
+                let task_started_offset_ms = execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+                let task_started_at = Instant::now();
+                let thread_spawned_at = task_started_at;
                 let thread_result = thread::Builder::new()
                     .name(format!("task-{task_id}"))
                     .spawn(move || {
                         log_start(&thread_task_id, &thread_cmd);
 
-                        let info = match process::run_cmd_async(thread_cmd.clone()) {
+                        let mut info = match process::run_cmd_async(thread_cmd.clone()) {
                             Ok(child) => process::wait_child(thread_cmd, child),
                             Err(spawn_error) => {
                                 process::spawn_failure(thread_cmd, spawn_error)
                             }
                         };
+                        info.task_id = thread_task_id.clone();
+                        info.started_offset_ms = task_started_offset_ms;
+                        info.duration_ms = task_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
 
                         if info.never_run || !info.is_ok() {
                             let detail = info.err.as_deref().unwrap_or("task failed");
@@ -207,7 +215,10 @@ impl Engine {
                             &format!("cannot create thread: {thread_error}"),
                         );
                         log_end(&task_id, None);
-                        let info = process::spawn_failure(cmd, thread_error);
+                        let mut info = process::spawn_failure(cmd, thread_error);
+                        info.task_id = task_id.clone();
+                        info.started_offset_ms = task_started_offset_ms;
+                        info.duration_ms = thread_spawned_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
                         completed_results.insert(task_id.clone(), info);
 
                         if exit_on_first_error {

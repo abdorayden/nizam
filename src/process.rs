@@ -15,9 +15,10 @@ use std::process::{
 use std::io::Result;
 
 /// Final outcome of a task execution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum TaskState {
     Succeeded,
+    #[default]
     Failed,
     TimedOut,
     Skipped,
@@ -29,7 +30,12 @@ pub enum TaskState {
 ///
 #[derive(Debug, PartialEq, Default)]
 pub struct ProcInfo {
+    pub task_id: String,
     pub cmd : String,
+    pub state: TaskState,
+    pub reason: Option<String>,
+    pub duration_ms: u64,
+    pub started_offset_ms: u64,
     pub status : ExitStatus,
     pub err : Option<String>,
     pub out : Option<Output>,
@@ -38,8 +44,18 @@ pub struct ProcInfo {
 
 impl ProcInfo {
     fn new(cmd: String, status: ExitStatus, err: Option<String>, out: Option<Output>, never_run: bool) -> Self {
+        let state = if never_run || !status.success() {
+            TaskState::Failed
+        } else {
+            TaskState::Succeeded
+        };
         Self {
+            task_id: String::new(),
             cmd,
+            state,
+            reason: if never_run { err.clone() } else { None },
+            duration_ms: 0,
+            started_offset_ms: 0,
             status,
             err,
             out,
