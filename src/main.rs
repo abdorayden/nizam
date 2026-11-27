@@ -1,9 +1,11 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 
-use nizam::engine::Engine;
+use nizam::engine::{Engine, ExecutionOptions};
 use nizam::logs::{log_error, log_note, log_report, log_warning};
 use nizam::process::TaskState;
 
@@ -46,6 +48,15 @@ fn collect_paths(args: &[String]) -> Vec<PathBuf> {
 }
 
 fn main() {
+    let interrupt = Arc::new(AtomicBool::new(false));
+    let interrupt_handler_flag = Arc::clone(&interrupt);
+    if let Err(error) = ctrlc::set_handler(move || {
+        interrupt_handler_flag.store(true, Ordering::SeqCst);
+    }) {
+        eprintln!("could not install Ctrl+C handler: {error}");
+        std::process::exit(1);
+    }
+
     let args: Vec<String> = env::args().skip(1).collect();
     let paths = collect_paths(&args);
 
@@ -62,7 +73,14 @@ fn main() {
         let engine = Engine::new(path.to_str().expect("template path must be valid utf-8"));
         let start = Instant::now();
 
-        match engine.execute(log_error, log_warning, log_note) {
+        match engine.execute_with_options(
+            ExecutionOptions {
+                interrupt: Arc::clone(&interrupt),
+            },
+            log_error,
+            log_warning,
+            log_note,
+        ) {
             Some(report) => {
                 log_report(&report, start.elapsed());
                 // just for test all report will be executed in execute method
