@@ -66,6 +66,8 @@ fn main() {
     let mut sequential = false;
     let mut workers = None;
     let mut paths_args = Vec::new();
+    let mut report_json: Option<PathBuf> = None;
+    let mut report_csv: Option<PathBuf> = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         if arg == "--sequential" {
@@ -90,6 +92,9 @@ fn main() {
                     std::process::exit(2);
                 }
             }
+        } else if arg == "--report-json" || arg == "--report-csv" {
+            let Some(value) = args.next() else { eprintln!("{arg} requires an output path"); std::process::exit(2); };
+            if arg == "--report-json" { report_json = Some(value.into()); } else { report_csv = Some(value.into()); }
         } else {
             paths_args.push(arg);
         }
@@ -127,6 +132,14 @@ fn main() {
         ) {
             Some(report) => {
                 log_report(&report, start.elapsed());
+                if let Some(path) = &report_json {
+                    if let Err(error) = fs::write(path, serde_json::to_vec_pretty(&report.stats).unwrap_or_default()) { eprintln!("could not write report {}: {error}", path.display()); }
+                }
+                if let Some(path) = &report_csv {
+                    let s = &report.stats;
+                    let content = format!("work_ms,critical_path_ms,critical_path_tasks,theoretical_speedup,planned_work,planned_critical_path,planned_critical_path_tasks,planned_theoretical_speedup\n{},{},{},{},{},{},{},{}\n",s.work_ms,s.critical_path_ms,s.critical_path_tasks.join(";"),s.theoretical_speedup,s.planned_work,s.planned_critical_path,s.planned_critical_path_tasks.join(";"),s.planned_theoretical_speedup);
+                    if let Err(error) = fs::write(path, content) { eprintln!("could not write report {}: {error}", path.display()); }
+                }
                 // just for test all report will be executed in execute method
 
                 if report.interrupted {

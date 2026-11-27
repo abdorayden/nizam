@@ -408,9 +408,9 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] planned metrics using weights and measured metrics using durations.
 - [X] Store per-task start/end/duration in `ProcInfo`.
 - [X] Add `ScheduleStats` to `Execution`.
-- [ ] Add `--report-json` and `--report-csv`.
-- [ ] Add tests on chain, diamond, parallel, and empty graphs.
-- [ ] Expose stats through the Python wrapper.
+- [X] Add `--report-json` and `--report-csv`.
+- [X] Add tests on chain, diamond, parallel, and empty graphs.
+- [X] Expose stats through the Python wrapper.
 
 ### Phase 7 — Resource constraints (optional extension)
 
