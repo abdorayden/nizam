@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nizam::engine::Engine;
+use nizam::process::TaskState;
 
 // helpers
 
@@ -155,6 +156,102 @@ fn records_failed_tasks() {
 }
 
 #[test]
+fn skips_direct_child_after_dependency_failure() {
+    let dir = tmp_dir("skip_direct_child");
+    let child_done = dir.join("child_done");
+    let body = format!(
+        r#"{{
+            "tasks": {{
+                "bad": {{ "cmd": "{}" }},
+                "child": {{ "cmd": "{}", "deps": ["bad"] }}
+            }}
+        }}"#,
+        fail_cmd(),
+        touch_cmd(&child_done),
+    );
+    let path = write_template(&dir, "template.json", &body);
+
+    let report = Engine::new(path.to_str().unwrap())
+        .execute(noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+
+    assert_eq!(child.state, TaskState::Skipped);
+    assert!(child.never_run);
+    assert!(child.reason.as_deref().unwrap().contains("bad"));
+    assert!(!child_done.exists());
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn skips_grandchild_after_dependency_failure() {
+    let dir = tmp_dir("skip_grandchild");
+    let body = format!(
+        r#"{{
+            "tasks": {{
+                "bad": {{ "cmd": "{}" }},
+                "child": {{ "cmd": "echo child", "deps": ["bad"] }},
+                "grandchild": {{ "cmd": "echo grandchild", "deps": ["child"] }}
+            }}
+        }}"#,
+        fail_cmd(),
+    );
+    let path = write_template(&dir, "template.json", &body);
+
+    let report = Engine::new(path.to_str().unwrap())
+        .execute(noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+    let grandchild = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "grandchild")
+        .unwrap();
+
+    assert_eq!(child.state, TaskState::Skipped);
+    assert_eq!(grandchild.state, TaskState::Skipped);
+    assert!(child.never_run && grandchild.never_run);
+    assert!(grandchild.reason.as_deref().unwrap().contains("bad"));
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn failure_does_not_skip_independent_branch() {
+    let dir = tmp_dir("skip_independent");
+    let independent_done = dir.join("independent_done");
+    let body = format!(
+        r#"{{
+            "tasks": {{
+                "bad": {{ "cmd": "{}" }},
+                "child": {{ "cmd": "echo child", "deps": ["bad"] }},
+                "independent": {{ "cmd": "{}" }}
+            }}
+        }}"#,
+        fail_cmd(),
+        touch_cmd(&independent_done),
+    );
+    let path = write_template(&dir, "template.json", &body);
+
+    let report = Engine::new(path.to_str().unwrap())
+        .execute(noop_error, noop_warning, noop_note)
+        .expect("engine should run");
+    let child = report.results.iter().find(|info| info.task_id == "child").unwrap();
+    let independent = report
+        .results
+        .iter()
+        .find(|info| info.task_id == "independent")
+        .unwrap();
+
+    assert_eq!(child.state, TaskState::Skipped);
+    assert!(independent.is_ok());
+    assert!(independent_done.exists());
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn exit_on_first_error_stops_later_levels() {
     let dir = tmp_dir("exit_on_error");
     let done = dir.join("should_not_exist");
@@ -176,21 +273,25 @@ fn exit_on_first_error_stops_later_levels() {
         .execute(noop_error, noop_warning, noop_note)
         .expect("engine should run");
 
-    assert_eq!(report.results.len(), 1);
-    assert!(!report.results[0].is_ok());
+    assert_eq!(report.results.len(), 2);
+    assert!(!report.results.iter().find(|info| info.task_id == "bad").unwrap().is_ok());
+    let after = report.results.iter().find(|info| info.task_id == "after").unwrap();
+    assert_eq!(after.state, TaskState::Skipped);
+    assert!(after.never_run);
     assert!(!done.exists());
 
     fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
-fn continues_after_failure_when_not_exiting() {
+fn continues_after_failure_when_cancellation_is_disabled() {
     let dir = tmp_dir("continue_on_error");
     let done = dir.join("done");
 
     let body = format!(
         r#"{{
             "exit_on_first_error": false,
+            "cancel_dependents_on_failure": false,
             "tasks": {{
                 "bad": {{ "cmd": "{}" }},
                 "after": {{ "cmd": "{}", "deps": ["bad"] }}

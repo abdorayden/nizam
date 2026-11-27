@@ -334,11 +334,11 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
   - [X] keep `exit_on_first_error` as a separate global stop.
 - [X] Update `logs.rs` with `log_skip`.
 - [X] Update `lib.rs` to expose `state`, `task_id`, `reason`, `duration_ms`.
-- [ ] Add tests:
-  - [ ] direct child skipped;
-  - [ ] grandchild skipped;
-  - [ ] independent branch still runs;
-  - [ ] `cancel_dependents_on_failure=false` preserves the old behavior.
+- [X] Add tests:
+  - [X] direct child skipped;
+  - [X] grandchild skipped;
+  - [X] independent branch still runs;
+  - [X] `cancel_dependents_on_failure=false` preserves the old behavior.
 - [ ] Update `templates/failures/continue_after_failure.json` to set the flag explicitly.
 - [ ] Add a new cancellation template.
 
