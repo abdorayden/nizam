@@ -9,7 +9,7 @@
 
 use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
-use super::logs::{log_end, log_skip, log_start, log_task_error, log_timeout};
+use super::logs::{log_end, log_interrupt, log_skip, log_start, log_task_error, log_timeout};
 use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
@@ -291,6 +291,7 @@ impl Engine {
             if !interrupted && interrupt.load(std::sync::atomic::Ordering::SeqCst) {
                 interrupted = true;
                 stop_scheduling = true;
+                log_interrupt();
                 cancel_pending_tasks(
                     &model.tasks,
                     &mut task_states,
@@ -302,7 +303,10 @@ impl Engine {
 
             while !stop_scheduling && running < max_running {
                 if interrupt.load(std::sync::atomic::Ordering::SeqCst) {
-                    interrupted = true;
+                    if !interrupted {
+                        interrupted = true;
+                        log_interrupt();
+                    }
                     stop_scheduling = true;
                     cancel_pending_tasks(
                         &model.tasks,
@@ -430,7 +434,10 @@ impl Engine {
             running -= 1;
             running_tasks.remove(&task_id);
             if info.state == TaskState::Cancelled {
-                interrupted = true;
+                if !interrupted {
+                    interrupted = true;
+                    log_interrupt();
+                }
                 stop_scheduling = true;
                 task_states.insert(task_id.clone(), TaskState::Cancelled);
                 completed_results.insert(task_id, info);
