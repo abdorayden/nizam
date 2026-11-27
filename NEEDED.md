@@ -379,7 +379,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 - [X] Add `ExecutionMode { Parallel, Sequential }`.
 - [X] Add `Engine::execute_with(options, ...)` while keeping `Engine::execute(...)`.
-- [ ] Implement sequential execution with one worker in topological order.
+- [X] Implement sequential execution with one worker in topological order.
 - [ ] Add `--sequential` to the Rust CLI.
 - [ ] Add tests:
   - [ ] tasks run one at a time;

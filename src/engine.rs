@@ -238,6 +238,7 @@ impl Engine {
         note: LogingNote,
     ) -> Option<Execution> {
         let interrupt = options.interrupt;
+        let mode = options.mode;
         let (mut model, schedule) = self.prepare(error)?;
 
         if model.timeout.is_some_and(|timeout| timeout <= 0.0) {
@@ -269,7 +270,11 @@ impl Engine {
             None => None,
         };
 
-        let max_running = limit.unwrap_or_else(|| model.tasks.len().max(1));
+        let max_running = if mode == ExecutionMode::Sequential {
+            1
+        } else {
+            limit.unwrap_or_else(|| model.tasks.len().max(1))
+        };
         let mut remaining_deps: HashMap<String, usize> = model
             .tasks
             .iter()
@@ -301,6 +306,7 @@ impl Engine {
         let mut running = 0usize;
         let mut stop_scheduling = false;
         let mut interrupted = false;
+        let mut sequential_next = 0usize;
         let execution_started_at = Instant::now();
 
         note(format!(
@@ -339,7 +345,26 @@ impl Engine {
                     break;
                 }
 
-                let Some(task_id) = ready.pop_first() else {
+                let task_id = match mode {
+                    ExecutionMode::Parallel => ready.pop_first(),
+                    ExecutionMode::Sequential => {
+                        while schedule
+                            .order
+                            .get(sequential_next)
+                            .is_some_and(|task_id| task_states.contains_key(task_id))
+                        {
+                            sequential_next += 1;
+                        }
+                        match schedule.order.get(sequential_next) {
+                            Some(task_id) if ready.remove(task_id) => {
+                                sequential_next += 1;
+                                Some(task_id.clone())
+                            }
+                            _ => None,
+                        }
+                    }
+                };
+                let Some(task_id) = task_id else {
                     break;
                 };
                 let cmd = model.tasks[&task_id]

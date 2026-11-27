@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use nizam::engine::{Engine, ExecutionOptions};
+use nizam::engine::{Engine, ExecutionMode, ExecutionOptions};
 use nizam::process::TaskState;
 
 // helpers
@@ -260,6 +260,7 @@ fn programmatic_interrupt_stops_child_and_returns_cancelled_pending_tasks() {
         Engine::new(&template_path).execute_with_options(
             ExecutionOptions {
                 interrupt: engine_interrupt,
+                mode: ExecutionMode::Parallel,
             },
             noop_error,
             noop_warning,
