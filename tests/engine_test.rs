@@ -293,6 +293,109 @@ fn programmatic_interrupt_stops_child_and_returns_cancelled_pending_tasks() {
     fs::remove_dir_all(&dir).ok();
 }
 
+#[cfg(target_os = "linux")]
+fn execute_sequential(path: &Path) -> nizam::engine::Execution {
+    Engine::new(path.to_str().unwrap())
+        .execute_with(
+            ExecutionOptions {
+                interrupt: Arc::new(AtomicBool::new(false)),
+                mode: ExecutionMode::Sequential,
+            },
+            noop_error,
+            noop_warning,
+            noop_note,
+        )
+        .expect("sequential engine should run")
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn sequential_tasks_do_not_overlap() {
+    let dir = tmp_dir("sequential_no_overlap");
+    let path = write_template(
+        &dir,
+        "template.json",
+        r#"{
+            "limite_tasks": 3,
+            "tasks": {
+                "a": { "cmd": "sleep 0.12" },
+                "b": { "cmd": "sleep 0.12" },
+                "c": { "cmd": "sleep 0.12" }
+            }
+        }"#,
+    );
+    let report = execute_sequential(&path);
+
+    for pair in report.results.windows(2) {
+        let previous_end = pair[0].started_offset_ms + pair[0].duration_ms;
+        assert!(pair[1].started_offset_ms + 10 >= previous_end);
+    }
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn sequential_task_start_order_matches_kahn_order() {
+    let dir = tmp_dir("sequential_order");
+    let path = write_template(
+        &dir,
+        "template.json",
+        r#"{
+            "tasks": {
+                "a_root": { "cmd": "sleep 0.05" },
+                "b_root": { "cmd": "sleep 0.05" },
+                "c_after_a": { "cmd": "sleep 0.05", "deps": ["a_root"] }
+            }
+        }"#,
+    );
+    let report = execute_sequential(&path);
+    let mut started_order: Vec<&str> = report
+        .results
+        .iter()
+        .map(|info| (info.started_offset_ms, info.task_id.as_str()))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|(_, task_id)| task_id)
+        .collect();
+    started_order.sort_by_key(|task_id| {
+        report
+            .results
+            .iter()
+            .find(|info| info.task_id == **task_id)
+            .unwrap()
+            .started_offset_ms
+    });
+    let expected: Vec<&str> = report.schedule.order.iter().map(String::as_str).collect();
+    assert_eq!(started_order, expected);
+
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn sequential_elapsed_time_is_close_to_sum_of_task_durations() {
+    let dir = tmp_dir("sequential_elapsed");
+    let path = write_template(
+        &dir,
+        "template.json",
+        r#"{
+            "tasks": {
+                "a": { "cmd": "sleep 0.08" },
+                "b": { "cmd": "sleep 0.08" },
+                "c": { "cmd": "sleep 0.08" }
+            }
+        }"#,
+    );
+    let started = Instant::now();
+    let report = execute_sequential(&path);
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    let duration_sum_ms: u64 = report.results.iter().map(|info| info.duration_ms).sum();
+    assert!(elapsed_ms.abs_diff(duration_sum_ms) < 100);
+
+    fs::remove_dir_all(&dir).ok();
+}
+
 #[test]
 fn skips_direct_child_after_dependency_failure() {
     let dir = tmp_dir("skip_direct_child");

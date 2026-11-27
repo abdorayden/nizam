@@ -381,10 +381,10 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Add `Engine::execute_with(options, ...)` while keeping `Engine::execute(...)`.
 - [X] Implement sequential execution with one worker in topological order.
 - [X] Add `--sequential` to the Rust CLI.
-- [ ] Add tests:
-  - [ ] tasks run one at a time;
-  - [ ] order matches the topological order;
-  - [ ] elapsed time is close to the sum of durations.
+- [X] Add tests:
+  - [X] tasks run one at a time;
+  - [X] order matches the topological order;
+  - [X] elapsed time is close to the sum of durations.
 
 ### Phase 5 — Explicit worker pool
 
