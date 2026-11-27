@@ -12,11 +12,11 @@ fn example_model() -> Model {
     let mut tasks = HashMap::new();
     tasks.insert(
         "1".to_string(),
-        TaskOptions { cmd: Cmd::SimplCmd("sleep 5".to_string()), deps: vec![], timeout: None },
+        TaskOptions { cmd: Cmd::SimplCmd("sleep 5".to_string()), deps: vec![], timeout: None, weight: None },
     );
     tasks.insert(
         "2".to_string(),
-        TaskOptions { cmd: Cmd::SimplCmd("sleep 10".to_string()), deps: vec!["1".to_string()], timeout: None },
+        TaskOptions { cmd: Cmd::SimplCmd("sleep 10".to_string()), deps: vec!["1".to_string()], timeout: None, weight: None },
     );
     Model { limite_tasks: Some(2), tasks, ..Default::default() }
 }

@@ -103,6 +103,8 @@ pub struct TaskOptions {
     pub deps: Vec<String>,
     #[serde(default)]
     pub timeout: Option<f64>,
+    #[serde(default)]
+    pub weight: Option<f64>,
 }
 
 pub type Tasks = HashMap<String, TaskOptions>;
@@ -363,6 +365,7 @@ impl EngineTemplate {
                     cmd,
                     deps: option.deps,
                     timeout: option.timeout,
+                    weight: option.weight,
                 },
             );
         }

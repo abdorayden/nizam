@@ -399,7 +399,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 6 — Work and critical path
 
-- [ ] Add `weight: Option<f64>` to `TaskOptions`.
+- [X] Add `weight: Option<f64>` to `TaskOptions`.
 - [ ] Add `src/metrics.rs`:
   - [ ] `work = Σ duration`;
   - [ ] `critical_path = max` path sum over the DAG;

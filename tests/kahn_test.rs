@@ -23,6 +23,7 @@ fn make_tasks(items: &[(&str, &[&str])]) -> HashMap<String, TaskOptions> {
             cmd: Cmd::SimplCmd(format!("echo {id}")),
             deps: dep_list,
             timeout: None,
+            weight: None,
         };
 
         // w nzidouha fi map
