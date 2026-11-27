@@ -345,7 +345,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 ### Phase 2 — Timeout
 
 - [X] Add `timeout: Option<f64>` to `TaskOptions` and `Model` in `src/json.rs`.
-- [ ] Validate: absent = no timeout; `<= 0` = warning and ignored.
+- [X] Validate: absent = no timeout; `<= 0` = warning and ignored.
 - [ ] Replace blocking `wait_with_output` with a timeout-aware wait in `src/process.rs`:
   - [ ] take stdout/stderr pipes;
   - [ ] spawn reader threads;

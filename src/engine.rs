@@ -152,7 +152,24 @@ impl Engine {
         warning: LogingWarning,
         note: LogingNote,
     ) -> Option<Execution> {
-        let (model, schedule) = self.prepare(error)?;
+        let (mut model, schedule) = self.prepare(error)?;
+
+        if model.timeout.is_some_and(|timeout| timeout <= 0.0) {
+            warning("timeout must be greater than zero, ignoring global timeout".to_string());
+            model.timeout = None;
+        }
+
+        let mut task_ids: Vec<String> = model.tasks.keys().cloned().collect();
+        task_ids.sort();
+        for task_id in task_ids {
+            let task = model.tasks.get_mut(&task_id).expect("task id came from the map");
+            if task.timeout.is_some_and(|timeout| timeout <= 0.0) {
+                warning(format!(
+                    "timeout for task `{task_id}` must be greater than zero, ignoring it"
+                ));
+                task.timeout = None;
+            }
+        }
 
         let exit_on_first_error = model.exit_on_first_error.unwrap_or(false);
         let cancel_dependents_on_failure = model.cancel_dependents_on_failure.unwrap_or(true);
