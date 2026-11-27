@@ -13,7 +13,9 @@ use super::logs::{log_end, log_skip, log_start, log_task_error, log_timeout};
 use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc;
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,6 +26,20 @@ pub type Quit = fn ();
 
 pub struct Engine {
     pub template: EngineTemplate,
+}
+
+/// Options shared with an executing engine run.
+#[derive(Clone, Debug)]
+pub struct ExecutionOptions {
+    pub interrupt: Arc<AtomicBool>,
+}
+
+impl Default for ExecutionOptions {
+    fn default() -> Self {
+        Self {
+            interrupt: Arc::new(AtomicBool::new(false)),
+        }
+    }
 }
 
 /// everything a successful engine run produced
@@ -160,6 +176,17 @@ impl Engine {
         warning: LogingWarning,
         note: LogingNote,
     ) -> Option<Execution> {
+        self.execute_with_options(ExecutionOptions::default(), error, warning, note)
+    }
+
+    pub fn execute_with_options(
+        &self,
+        options: ExecutionOptions,
+        error: LogingError,
+        warning: LogingWarning,
+        note: LogingNote,
+    ) -> Option<Execution> {
+        let _interrupt = options.interrupt;
         let (mut model, schedule) = self.prepare(error)?;
 
         if model.timeout.is_some_and(|timeout| timeout <= 0.0) {
