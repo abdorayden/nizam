@@ -1,0 +1,12 @@
+// By default, a failed task skips all of its transitive dependents.
+// The independent task still runs because exit_on_first_error is false.
+{
+    "exit_on_first_error": false,
+    "tasks": {
+        "ok":          { "cmd": "echo starting" },
+        "bad":         { "cmd": "false", "deps": ["ok"] },
+        "after":       { "cmd": "echo this is skipped", "deps": ["bad"] },
+        "grandchild":  { "cmd": "echo this is also skipped", "deps": ["after"] },
+        "independent": { "cmd": "echo independent work continues" }
+    }
+}
