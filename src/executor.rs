@@ -103,6 +103,7 @@ impl Drop for Executor {
 
 fn run_job(job: Job) -> JobResult {
     let started_at = Instant::now();
+    let worker_started_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
     log_start(&job.task_id, &job.cmd);
 
     let mut info = if job.interrupt.load(Ordering::SeqCst) {
@@ -125,7 +126,7 @@ fn run_job(job: Job) -> JobResult {
     };
 
     info.task_id = job.task_id.clone();
-    info.started_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    info.started_offset_ms = worker_started_offset_ms;
     info.duration_ms = started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
     info.ended_offset_ms = job.execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
 
