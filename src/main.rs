@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
-use nizam::engine::{Engine, ExecutionOptions};
+use nizam::engine::{Engine, ExecutionMode, ExecutionOptions};
 use nizam::logs::{log_error, log_note, log_report, log_warning};
 use nizam::process::TaskState;
 
@@ -83,6 +83,7 @@ fn main() {
         match engine.execute_with_options(
             ExecutionOptions {
                 interrupt: Arc::clone(&interrupt),
+                mode: ExecutionMode::Parallel,
             },
             log_error,
             log_warning,

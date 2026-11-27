@@ -28,16 +28,25 @@ pub struct Engine {
     pub template: EngineTemplate,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ExecutionMode {
+    #[default]
+    Parallel,
+    Sequential,
+}
+
 /// Options shared with an executing engine run.
 #[derive(Clone, Debug)]
 pub struct ExecutionOptions {
     pub interrupt: Arc<AtomicBool>,
+    pub mode: ExecutionMode,
 }
 
 impl Default for ExecutionOptions {
     fn default() -> Self {
         Self {
             interrupt: Arc::new(AtomicBool::new(false)),
+            mode: ExecutionMode::Parallel,
         }
     }
 }
