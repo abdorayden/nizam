@@ -81,6 +81,11 @@ impl ExecutionWrapper {
             .iter()
             .all(|info| info.state == TaskState::Succeeded)
     }
+
+    #[getter]
+    fn stats(&self) -> PyResult<String> {
+        serde_json::to_string(&self.execution.stats).map_err(|e| PyRuntimeError::new_err(e.to_string()))
+    }
 }
 
 #[pyclass(name = "TaskResult")]
