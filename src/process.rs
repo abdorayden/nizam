@@ -14,6 +14,16 @@ use std::process::{
 
 use std::io::Result;
 
+/// Final outcome of a task execution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskState {
+    Succeeded,
+    Failed,
+    TimedOut,
+    Skipped,
+    Cancelled,
+}
+
 ///
 /// ProcInfo is struct that holds the informations of the process that is already ran and finished
 ///

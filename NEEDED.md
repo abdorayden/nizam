@@ -323,7 +323,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 1 — Task outcomes and cancellation
 
-- [ ] Add `TaskState` enum in `src/process.rs` or a new `src/task.rs`.
+- [X] Add `TaskState` enum in `src/process.rs` or a new `src/task.rs`.
 - [ ] Extend `ProcInfo` with `task_id`, `state`, `reason`, `duration_ms`, `started_offset_ms`.
 - [ ] Keep `ProcInfo::is_ok()` compatible.
 - [ ] Add `cancel_dependents_on_failure: Option<bool>` to `Model` in `src/json.rs` (default `true` in the engine).
