@@ -395,7 +395,7 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 - [X] Handle worker-thread creation failure.
 - [X] Ensure the scheduler never dispatches more than N jobs.
 - [X] Add tests proving the concurrency limit is respected.
-- [ ] Update `README.md` and the report architecture section.
+- [X] Update `README.md` and the report architecture section.
 
 ### Phase 6 — Work and critical path
 

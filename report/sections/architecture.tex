@@ -1,0 +1,22 @@
+\section{Execution architecture}
+
+Nizam separates dependency scheduling from command execution. The engine parses
+and validates the task graph, computes a deterministic topological order, and
+keeps the ready queue and task states on the scheduler thread. It dispatches
+ready jobs to a fixed pool of worker threads through a job channel. Each job
+contains the task identifier, command, timeout, start offset, and shared
+interrupt flag. A worker starts the operating-system child process, collects
+its output, and sends a job result back over a separate result channel.
+
+The worker count is selected from the command-line \texttt{--workers} option,
+the template's \texttt{limite\_tasks} field, or the number of tasks, in that
+precedence order. The selected count is capped at the task count. Sequential
+reference mode uses one worker and dispatches tasks in topological order.
+Dependencies are released only by the scheduler when a prerequisite reports
+completion; worker threads do not modify the task graph or ready queue.
+
+The shared state is limited to the job and result channels and the atomic
+interrupt flag. Worker threads receive owned jobs and return owned results,
+while the scheduler remains the only owner of dependency counts, ready tasks,
+and task outcomes. This keeps process supervision concurrent without sharing
+mutable scheduler state across workers.

@@ -9,7 +9,7 @@ Nizam is a small task runner for commands that need to run in a particular order
 
 ## How it works
 
-Nizam reads a template, resolves its bindings and inherited templates, then checks the task dependencies. It groups ready tasks into levels: tasks in one level can run in parallel, while each later level waits for the previous one to finish. The runner captures each command's output and exit status and prints a summary.
+Nizam reads a template, resolves its bindings and inherited templates, then checks the task dependencies. A scheduler dispatches ready tasks to a fixed worker pool and starts dependent tasks as soon as their prerequisites finish. Workers run commands in child processes, capture output and exit status, and return results to the scheduler.
 
 ## Requirements
 
@@ -27,6 +27,8 @@ Run one template directly:
 
 ```sh
 cargo run -- templates/03_diamond.json
+cargo run -- --workers 4 templates/04_concurrency.json
+cargo run -- --sequential templates/03_diamond.json
 ```
 
 You can pass more than one template, or a directory containing JSON templates. With no paths, Nizam reads the JSON files directly inside `templates/`:
@@ -103,7 +105,7 @@ Each template is a JSON object with a `tasks` map. Task IDs are keys; each task 
 }
 ```
 
-Here, `compile` runs first, then `link`, then `run`. Tasks without dependencies can run together. `limite_tasks` caps how many tasks Nizam runs at once; if it is omitted, all ready tasks may run concurrently. The spelling `limite_tasks` is part of the current template format.
+Here, `compile` runs first, then `link`, then `run`. Tasks without dependencies can run together. `limite_tasks` sets the worker-pool size unless `--workers` overrides it. If both are omitted, Nizam uses the task count. The spelling `limite_tasks` is part of the current template format.
 
 ### Template options
 
@@ -111,8 +113,11 @@ Here, `compile` runs first, then `link`, then `run`. Tasks without dependencies 
 - `cmd` (required per task): a command string or a list of conditional commands.
 - `deps` (optional per task): task IDs that must finish before this task starts. An unknown ID or a dependency cycle makes the template invalid.
 - `limite_tasks` (optional): maximum parallel tasks. Non-positive values are ignored with a warning.
+- `--workers N` (CLI option): overrides `limite_tasks` with a worker count, capped at the task count. If omitted, Nizam uses `limite_tasks` or the number of tasks.
+- `--sequential` (CLI option): runs tasks one at a time in topological order for reference measurements.
 - `timeout` (optional): maximum runtime in seconds, either at the template level or on an individual task. A task-level timeout overrides the template timeout. If both are absent, the task has no deadline. Non-positive values are ignored with a warning.
-- `exit_on_first_error` (optional, defaults to `false`): when true, Nizam finishes the current batch and stops before starting further batches or levels after a failure. Otherwise, later dependent tasks still run after a failed dependency.
+- `exit_on_first_error` (optional, defaults to `false`): when true, Nizam stops scheduling new tasks after a failure and lets already-running tasks finish.
+- `cancel_dependents_on_failure` (optional, defaults to `true`): when true, a failed task skips its transitive dependents. Set it to `false` to keep running dependents after their prerequisites fail.
 - `bind` (optional): named text values substituted into commands with `^name^`. The built-in `^HOME^` and `^PWD^` values are also available. Unknown binding names remain as written.
 - `uses` (optional): paths to other template files, resolved relative to the current template. Their tasks and bindings are inherited; local definitions override inherited ones. Inheritance can be chained, but a `uses` cycle is invalid.
 
@@ -157,6 +162,7 @@ The tests cover template loading and inheritance, bindings and conditions, depen
 - `src/task_manager.rs` validates task dependencies.
 - `src/kahn.rs` computes task order and parallel levels.
 - `src/process.rs` starts commands and collects their results.
+- `src/executor.rs` runs jobs through a fixed worker pool and returns process results to the scheduler.
 - `src/engine.rs` coordinates validation, scheduling, and execution.
 - `src/main.rs` implements the Rust command-line runner.
 - `src/lib.rs` exposes the Python extension through PyO3.
