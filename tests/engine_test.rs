@@ -261,6 +261,7 @@ fn programmatic_interrupt_stops_child_and_returns_cancelled_pending_tasks() {
             ExecutionOptions {
                 interrupt: engine_interrupt,
                 mode: ExecutionMode::Parallel,
+                workers: None,
             },
             noop_error,
             noop_warning,
@@ -300,6 +301,7 @@ fn execute_sequential(path: &Path) -> nizam::engine::Execution {
             ExecutionOptions {
                 interrupt: Arc::new(AtomicBool::new(false)),
                 mode: ExecutionMode::Sequential,
+                workers: None,
             },
             noop_error,
             noop_warning,

@@ -63,12 +63,37 @@ fn main() {
     }
 
     let args: Vec<String> = env::args().skip(1).collect();
-    let sequential = args.iter().any(|arg| arg == "--sequential");
-    let paths_args: Vec<String> = args
-        .iter()
-        .filter(|arg| arg.as_str() != "--sequential")
-        .cloned()
-        .collect();
+    let mut sequential = false;
+    let mut workers = None;
+    let mut paths_args = Vec::new();
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        if arg == "--sequential" {
+            sequential = true;
+        } else if arg == "--workers" {
+            let Some(value) = args.next() else {
+                eprintln!("--workers requires a positive integer");
+                std::process::exit(2);
+            };
+            match value.parse::<usize>() {
+                Ok(count) => workers = Some(count),
+                Err(_) => {
+                    eprintln!("invalid worker count `{value}`");
+                    std::process::exit(2);
+                }
+            }
+        } else if let Some(value) = arg.strip_prefix("--workers=") {
+            match value.parse::<usize>() {
+                Ok(count) => workers = Some(count),
+                Err(_) => {
+                    eprintln!("invalid worker count `{value}`");
+                    std::process::exit(2);
+                }
+            }
+        } else {
+            paths_args.push(arg);
+        }
+    }
     let paths = collect_paths(&paths_args);
 
     if paths.is_empty() {
@@ -94,6 +119,7 @@ fn main() {
                 } else {
                     ExecutionMode::Parallel
                 },
+                workers,
             },
             log_error,
             log_warning,

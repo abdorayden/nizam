@@ -9,14 +9,13 @@
 
 use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
-use super::logs::{log_end, log_interrupt, log_skip, log_start, log_task_error, log_timeout};
+use super::executor::{Executor, Job};
+use super::logs::{log_interrupt, log_skip, log_task_error};
 use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::AtomicBool;
-use std::sync::mpsc;
 use std::sync::Arc;
-use std::thread;
 use std::time::{Duration, Instant};
 
 pub type LogingError = fn (msg: String);
@@ -40,6 +39,7 @@ pub enum ExecutionMode {
 pub struct ExecutionOptions {
     pub interrupt: Arc<AtomicBool>,
     pub mode: ExecutionMode,
+    pub workers: Option<usize>,
 }
 
 impl Default for ExecutionOptions {
@@ -47,6 +47,7 @@ impl Default for ExecutionOptions {
         Self {
             interrupt: Arc::new(AtomicBool::new(false)),
             mode: ExecutionMode::Parallel,
+            workers: None,
         }
     }
 }
@@ -239,6 +240,7 @@ impl Engine {
     ) -> Option<Execution> {
         let interrupt = options.interrupt;
         let mode = options.mode;
+        let worker_override = options.workers;
         let (mut model, schedule) = self.prepare(error)?;
 
         if model.timeout.is_some_and(|timeout| timeout <= 0.0) {
@@ -270,11 +272,31 @@ impl Engine {
             None => None,
         };
 
-        let max_running = if mode == ExecutionMode::Sequential {
+        let worker_override = match worker_override {
+            Some(workers) if workers > 0 => Some(workers),
+            Some(_) => {
+                warning("workers must be a positive number, ignoring the override".to_string());
+                None
+            }
+            None => None,
+        };
+        let requested_workers = if mode == ExecutionMode::Sequential {
             1
         } else {
-            limit.unwrap_or_else(|| model.tasks.len().max(1))
+            worker_override
+                .or(limit)
+                .unwrap_or_else(|| model.tasks.len().max(1))
         };
+        let desired_workers = requested_workers.min(model.tasks.len());
+        let (executor, worker_errors) = Executor::new(desired_workers);
+        for worker_error in worker_errors {
+            warning(format!("could not create a worker thread: {worker_error}"));
+        }
+        if !model.tasks.is_empty() && executor.worker_count() == 0 {
+            error("could not create any task worker threads".to_string());
+            return None;
+        }
+        let max_running = executor.worker_count();
         let mut remaining_deps: HashMap<String, usize> = model
             .tasks
             .iter()
@@ -299,7 +321,6 @@ impl Engine {
             .iter()
             .filter_map(|(id, count)| (*count == 0).then_some(id.clone()))
             .collect();
-        let (completed_tx, completed_rx) = mpsc::channel::<(String, ProcInfo)>();
         let mut completed_results: HashMap<String, ProcInfo> = HashMap::new();
         let mut task_states: HashMap<String, TaskState> = HashMap::new();
         let mut running_tasks: BTreeSet<String> = BTreeSet::new();
@@ -377,76 +398,33 @@ impl Engine {
                     .or(model.timeout)
                     .map(timeout_duration);
 
-                let sender = completed_tx.clone();
-                let thread_task_id = task_id.clone();
-                let thread_cmd = cmd.clone();
-                let worker_interrupt = Arc::clone(&interrupt);
                 let task_started_offset_ms = execution_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
-                let task_started_at = Instant::now();
-                let thread_spawned_at = task_started_at;
-                let thread_result = thread::Builder::new()
-                    .name(format!("task-{task_id}"))
-                    .spawn(move || {
-                        log_start(&thread_task_id, &thread_cmd);
+                let job = Job {
+                    task_id: task_id.clone(),
+                    cmd,
+                    timeout: task_timeout,
+                    started_offset_ms: task_started_offset_ms,
+                    interrupt: Arc::clone(&interrupt),
+                };
 
-                        let mut info = if worker_interrupt.load(std::sync::atomic::Ordering::SeqCst) {
-                            process::ProcInfo::cancelled(
-                                thread_task_id.clone(),
-                                thread_cmd,
-                                "interrupted by user".to_string(),
-                                true,
-                            )
-                        } else {
-                            match process::run_cmd_async(thread_cmd.clone()) {
-                                Ok(child) => process::wait_child_with_timeout_and_interrupt(
-                                    thread_cmd,
-                                    child,
-                                    task_timeout,
-                                    Some(worker_interrupt),
-                                ),
-                                Err(spawn_error) => {
-                                    process::spawn_failure(thread_cmd, spawn_error)
-                                }
-                            }
-                        };
-                        info.task_id = thread_task_id.clone();
-                        info.started_offset_ms = task_started_offset_ms;
-                        info.duration_ms = task_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
-
-                        match info.state {
-                            TaskState::TimedOut => log_timeout(&thread_task_id),
-                            TaskState::Cancelled | TaskState::Succeeded => {}
-                            TaskState::Failed | TaskState::Skipped => {
-                                let detail = info.err.as_deref().unwrap_or("task failed");
-                                log_task_error(&thread_task_id, detail);
-                            }
-                        }
-
-                        let code = if info.never_run || info.state == TaskState::Cancelled {
-                            None
-                        } else {
-                            info.status.code()
-                        };
-                        log_end(&thread_task_id, code);
-
-                        let _ = sender.send((thread_task_id, info));
-                    });
-
-                match thread_result {
+                match executor.dispatch(job) {
                     Ok(_) => {
                         running += 1;
-                        running_tasks.insert(task_id);
+                        running_tasks.insert(task_id.clone());
                     }
-                    Err(thread_error) => {
+                    Err(send_error) => {
+                        let job = send_error.0;
+                        let thread_error = std::io::Error::new(
+                            std::io::ErrorKind::BrokenPipe,
+                            "all task workers have stopped",
+                        );
                         log_task_error(
                             &task_id,
-                            &format!("cannot create thread: {thread_error}"),
+                            &format!("cannot dispatch task to workers: {thread_error}"),
                         );
-                        log_end(&task_id, None);
-                        let mut info = process::spawn_failure(cmd, thread_error);
+                        let mut info = process::spawn_failure(job.cmd, thread_error);
                         info.task_id = task_id.clone();
-                        info.started_offset_ms = task_started_offset_ms;
-                        info.duration_ms = thread_spawned_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+                        info.started_offset_ms = job.started_offset_ms;
                         task_states.insert(task_id.clone(), info.state);
                         completed_results.insert(task_id.clone(), info);
 
@@ -474,9 +452,11 @@ impl Engine {
                 break;
             }
 
-            let (task_id, info) = completed_rx
-                .recv()
+            let result = executor
+                .receive()
                 .expect("task waiter thread should report its result");
+            let task_id = result.task_id;
+            let info = result.info;
             running -= 1;
             running_tasks.remove(&task_id);
             if info.state == TaskState::Cancelled {

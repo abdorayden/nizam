@@ -390,10 +390,10 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 - [X] Create `src/executor.rs` (or refactor inside `engine.rs`).
 - [X] Define `Job { task_id, cmd, timeout }` and `JobResult { task_id, ProcInfo }`.
-- [ ] Spawn exactly N worker threads; N = `limite_tasks` or `--workers`, capped by task count.
+- [X] Spawn exactly N worker threads; N = `limite_tasks` or `--workers`, capped by task count.
 - [X] Use an `mpsc` channel for jobs and another for results.
 - [X] Handle worker-thread creation failure.
-- [ ] Ensure the scheduler never dispatches more than N jobs.
+- [X] Ensure the scheduler never dispatches more than N jobs.
 - [ ] Add tests proving the concurrency limit is respected.
 - [ ] Update `README.md` and the report architecture section.
 
