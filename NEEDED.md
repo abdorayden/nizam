@@ -437,20 +437,19 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 9 — Python high-level layer
 
-- [ ] Add `nizam/__init__.py`.
-- [ ] Resolve the package/extension name conflict (`nizam._core` or `nizam_core`).
-- [ ] Configure `module-name` in `pyproject.toml`.
-- [ ] Add `[project.scripts] nizam = "nizam.cli:main"`.
-- [ ] Add `nizam/cli.py` with subcommands `init`, `check`, `run`, `graph`, `report`.
-- [ ] Implement `nizam/args.py` with `argparse`.
-- [ ] Fix `nizam/init.py` imports.
-- [ ] Map Rust errors to clean messages and exit codes.
-- [ ] Handle `KeyboardInterrupt`.
-- [ ] Add `Engine.check()` and `Engine.run_with(...)` in Rust.
-- [ ] Expose `Execution.stats`, `TaskResult.state`, `task_id`, `duration_ms`, `reason`.
-- [ ] Remove the demo `add(1,2)` from the public API.
-- [ ] Add `pytest` tests and a smoke test.
-- [ ] Add `requirements.txt`.
+- [X] Add `nizam/__init__.py`.
+- [X] Resolve the package/extension name conflict (`nizam._core` or `nizam_core`).
+- [X] Configure `module-name` in `pyproject.toml`.
+- [X] Add `[project.scripts] nizam = "nizam.cli:main"`.
+- [X] Add `nizam/cli.py` with subcommands `init`, `check`, `run`, `graph`, `report`.
+- [X] Implement `nizam/args.py` with `argparse`.
+- [X] Fix `nizam/init.py` imports.
+- [X] Map Rust errors to clean messages and exit codes.
+- [X] Handle `KeyboardInterrupt`.
+- [X] Add `Engine.check()` and `Engine.run_with(...)` in Rust.
+- [X] Expose `Execution.stats`, `TaskResult.state`, `task_id`, `duration_ms`, `reason`.
+- [X] Remove the demo `add(1,2)` from the public API.
+- [X] Add `pytest` tests and a smoke test.
 
 ### Phase 10 — Tests and CI
 
