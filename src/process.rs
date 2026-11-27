@@ -12,7 +12,9 @@ use std::process::{
     Stdio
 };
 
-use std::io::Result;
+use std::io::{Read, Result};
+use std::thread;
+use std::time::{Duration, Instant};
 
 /// Final outcome of a task execution.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -90,23 +92,102 @@ impl ProcInfo {
 /// This can be called from a waiter thread so the engine can react as soon as
 /// any task completes instead of waiting for a whole batch.
 pub fn wait_child(cmd: String, child: Child) -> ProcInfo {
-    match child.wait_with_output() {
-        Ok(output) => {
-            let status = output.status;
-            let err = if output.stderr.is_empty() {
-                None
-            } else {
-                Some(String::from_utf8_lossy(&output.stderr).to_string())
-            };
-            ProcInfo::new(cmd, status, err, Some(output), false)
+    wait_child_with_timeout(cmd, child, None)
+}
+
+/// Waits for a child until it exits or its timeout expires, capturing both
+/// output streams without allowing either pipe to fill and block the child.
+pub fn wait_child_with_timeout(
+    cmd: String,
+    mut child: Child,
+    timeout: Option<Duration>,
+) -> ProcInfo {
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let stdout_reader = thread::spawn(move || read_pipe(stdout));
+    let stderr_reader = thread::spawn(move || read_pipe(stderr));
+
+    let deadline = timeout.and_then(|duration| Instant::now().checked_add(duration));
+    let mut timed_out = false;
+    let mut wait_error = None;
+
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                    timed_out = true;
+                    if let Err(error) = child.kill() {
+                        wait_error = Some(error.to_string());
+                    }
+                    match child.wait() {
+                        Ok(status) => break status,
+                        Err(error) => {
+                            wait_error.get_or_insert_with(|| error.to_string());
+                            break ExitStatus::default();
+                        }
+                    }
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                wait_error = Some(error.to_string());
+                let _ = child.kill();
+                break child.wait().unwrap_or_default();
+            }
         }
-        Err(e) => ProcInfo::new(
-            cmd,
-            ExitStatus::default(),
-            Some(e.to_string()),
-            None,
-            true,
-        ),
+    };
+
+    let (stdout, stdout_error) = join_pipe(stdout_reader);
+    let (stderr, stderr_error) = join_pipe(stderr_reader);
+    let output = Output {
+        status,
+        stdout,
+        stderr,
+    };
+    let mut errors = Vec::new();
+    if let Some(error) = wait_error {
+        errors.push(error);
+    }
+    if let Some(error) = stdout_error {
+        errors.push(error);
+    }
+    if let Some(error) = stderr_error {
+        errors.push(error);
+    }
+    let err = if !output.stderr.is_empty() {
+        Some(String::from_utf8_lossy(&output.stderr).to_string())
+    } else if !errors.is_empty() {
+        Some(errors.join("; "))
+    } else {
+        None
+    };
+    let mut info = ProcInfo::new(cmd, output.status, err, Some(output), false);
+
+    if timed_out {
+        info.state = TaskState::TimedOut;
+        info.reason = timeout.map(|duration| {
+            format!("task exceeded timeout of {:.3} seconds", duration.as_secs_f64())
+        });
+    }
+
+    info
+}
+
+fn read_pipe<R: Read + Send + 'static>(pipe: Option<R>) -> std::io::Result<Vec<u8>> {
+    let Some(mut pipe) = pipe else {
+        return Ok(Vec::new());
+    };
+    let mut bytes = Vec::new();
+    pipe.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+fn join_pipe(reader: thread::JoinHandle<std::io::Result<Vec<u8>>>) -> (Vec<u8>, Option<String>) {
+    match reader.join() {
+        Ok(Ok(bytes)) => (bytes, None),
+        Ok(Err(error)) => (Vec::new(), Some(error.to_string())),
+        Err(_) => (Vec::new(), Some("output reader thread panicked".to_string())),
     }
 }
 
@@ -272,27 +353,7 @@ pub fn run_multi_chained(
         }
 
         for (chain_idx, cmd, child) in pending {
-            match child.wait_with_output() {
-                Ok(output) => {
-                    let status = output.status;
-                    let err = if output.stderr.is_empty() {
-                        None
-                    } else {
-                        Some(String::from_utf8_lossy(&output.stderr).to_string())
-                    };
-                    let out = Some(output);
-                    handles[chain_idx].push(ProcInfo::new(cmd, status, err, out, false));
-                }
-                Err(e) => {
-                    handles[chain_idx].push(ProcInfo::new(
-                        cmd,
-                        ExitStatus::default(),
-                        Some(e.to_string()),
-                        None,
-                        true,
-                    ));
-                }
-            }
+            handles[chain_idx].push(wait_child_with_timeout(cmd, child, None));
             indices[chain_idx] += 1;
         }
     }

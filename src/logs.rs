@@ -22,6 +22,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::engine::Execution;
+use crate::process::TaskState;
 
 // les niveaux ta3 log
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,10 +213,17 @@ pub fn log_report(report: &Execution, elapsed: Duration) {
     let failed = report
         .results
         .iter()
-        .filter(|info| info.never_run || !info.is_ok())
+        .filter(|info| {
+            info.state == TaskState::Failed || info.state == TaskState::TimedOut
+        })
         .count();
-    let ok = report.results.len() - failed;
-    let skipped = report.schedule.order.len() - report.results.len();
+    let skipped_results = report
+        .results
+        .iter()
+        .filter(|info| info.state == TaskState::Skipped)
+        .count();
+    let ok = report.results.len() - failed - skipped_results;
+    let skipped = skipped_results + report.schedule.order.len() - report.results.len();
 
     let summary = format!(
         "{} level(s), {ok} ok, {failed} failed, {skipped} skipped, {:.2?}",

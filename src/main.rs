@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use nizam::engine::Engine;
 use nizam::logs::{log_error, log_note, log_report, log_warning};
+use nizam::process::TaskState;
 
 fn json_files(dir: &Path) -> Vec<PathBuf> {
     match fs::read_dir(dir) {
@@ -69,7 +70,7 @@ fn main() {
                 if report
                     .results
                     .iter()
-                    .any(|info| info.never_run || !info.is_ok())
+                    .any(|info| info.never_run || info.state != TaskState::Succeeded)
                 {
                     failed += 1;
                 }

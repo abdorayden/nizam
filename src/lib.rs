@@ -69,7 +69,10 @@ impl ExecutionWrapper {
 
     #[getter]
     fn succeeded(&self) -> bool {
-        self.execution.results.iter().all(ProcInfo::is_ok)
+        self.execution
+            .results
+            .iter()
+            .all(|info| info.state == TaskState::Succeeded)
     }
 }
 
@@ -102,7 +105,7 @@ impl From<&ProcInfo> for ProcInfoWrapper {
                 .as_ref()
                 .map(|output| String::from_utf8_lossy(&output.stdout).into_owned()),
             never_run: info.never_run,
-            succeeded: info.is_ok(),
+            succeeded: info.state == TaskState::Succeeded,
         }
     }
 }

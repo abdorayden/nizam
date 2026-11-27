@@ -346,20 +346,20 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 - [X] Add `timeout: Option<f64>` to `TaskOptions` and `Model` in `src/json.rs`.
 - [X] Validate: absent = no timeout; `<= 0` = warning and ignored.
-- [ ] Replace blocking `wait_with_output` with a timeout-aware wait in `src/process.rs`:
-  - [ ] take stdout/stderr pipes;
-  - [ ] spawn reader threads;
-  - [ ] poll `try_wait` with a deadline;
-  - [ ] on deadline, call `kill()`, wait, and mark `TimedOut`;
-  - [ ] join reader threads and reconstruct `Output`.
-- [ ] Call `log_timeout` on timeout.
-- [ ] Treat timeout as a failure for cancellation and `exit_on_first_error`.
-- [ ] Add tests:
-  - [ ] `sleep 5` with `timeout: 0.2` finishes quickly;
-  - [ ] state is `TimedOut`;
-  - [ ] dependents are skipped;
-  - [ ] stdout/stderr are still captured.
-- [ ] Document the timeout field in `README.md`.
+- [X] Replace blocking `wait_with_output` with a timeout-aware wait in `src/process.rs`:
+  - [X] take stdout/stderr pipes;
+  - [X] spawn reader threads;
+  - [X] poll `try_wait` with a deadline;
+  - [X] on deadline, call `kill()`, wait, and mark `TimedOut`;
+  - [X] join reader threads and reconstruct `Output`.
+- [X] Call `log_timeout` on timeout.
+- [X] Treat timeout as a failure for cancellation and `exit_on_first_error`.
+- [X] Add tests:
+  - [X] `sleep 5` with `timeout: 0.2` finishes quickly;
+  - [X] state is `TimedOut`;
+  - [X] dependents are skipped;
+  - [X] stdout/stderr are still captured.
+- [X] Document the timeout field in `README.md`.
 
 ### Phase 3 — User interruption and clean termination
 

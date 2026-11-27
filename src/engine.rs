@@ -9,13 +9,13 @@
 
 use super::json::{EngineTemplate, Model, Tasks};
 use super::kahn::{self, KahnResult};
-use super::logs::{log_end, log_skip, log_start, log_task_error};
+use super::logs::{log_end, log_skip, log_start, log_task_error, log_timeout};
 use super::process::{self, ProcInfo, TaskState};
 use super::task_manager::find_missing_dep;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub type LogingError = fn (msg: String);
 pub type LogingWarning = fn (msg: String);
@@ -97,6 +97,14 @@ fn skip_descendants(
             task_id.clone(),
             ProcInfo::skipped(task_id, cmd, reason),
         );
+    }
+}
+
+fn timeout_duration(seconds: f64) -> Duration {
+    if seconds >= u64::MAX as f64 {
+        Duration::MAX
+    } else {
+        Duration::from_secs_f64(seconds)
     }
 }
 
@@ -230,6 +238,10 @@ impl Engine {
                     .as_str()
                     .unwrap_or_default()
                     .to_string();
+                let task_timeout = model.tasks[&task_id]
+                    .timeout
+                    .or(model.timeout)
+                    .map(timeout_duration);
 
                 let sender = completed_tx.clone();
                 let thread_task_id = task_id.clone();
@@ -243,7 +255,11 @@ impl Engine {
                         log_start(&thread_task_id, &thread_cmd);
 
                         let mut info = match process::run_cmd_async(thread_cmd.clone()) {
-                            Ok(child) => process::wait_child(thread_cmd, child),
+                            Ok(child) => process::wait_child_with_timeout(
+                                thread_cmd,
+                                child,
+                                task_timeout,
+                            ),
                             Err(spawn_error) => {
                                 process::spawn_failure(thread_cmd, spawn_error)
                             }
@@ -252,7 +268,9 @@ impl Engine {
                         info.started_offset_ms = task_started_offset_ms;
                         info.duration_ms = task_started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
 
-                        if info.never_run || !info.is_ok() {
+                        if info.state == TaskState::TimedOut {
+                            log_timeout(&thread_task_id);
+                        } else if info.state != TaskState::Succeeded {
                             let detail = info.err.as_deref().unwrap_or("task failed");
                             log_task_error(&thread_task_id, detail);
                         }
@@ -312,7 +330,7 @@ impl Engine {
                 .recv()
                 .expect("task waiter thread should report its result");
             running -= 1;
-            let failed = info.never_run || !info.is_ok();
+            let failed = info.state != TaskState::Succeeded || info.never_run;
             task_states.insert(task_id.clone(), info.state);
             completed_results.insert(task_id.clone(), info);
 
