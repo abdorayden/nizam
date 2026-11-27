@@ -453,12 +453,14 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 10 — Tests and CI
 
-- [ ] Add tests for every mandatory theme feature.
-- [ ] Add tests for every required error case from `PROJECT.md`.
-- [ ] Add tests for the Python API.
-- [ ] Add `cargo fmt --check` and `cargo clippy -- -D warnings` to CI.
-- [ ] Keep the Ubuntu/Windows matrix.
-- [ ] Run the full suite and record the test count.
+- [X] Add tests for every mandatory theme feature.
+- [X] Add tests for every required error case from `PROJECT.md`.
+- [X] Add tests for the Python API.
+- [X] Add `cargo fmt --check` and `cargo clippy -- -D warnings` to CI.
+- [X] Keep the Ubuntu/Windows matrix.
+- [X] Run the full suite and record the test count.
+
+Phase 10 verification: 66 Rust tests and 5 Python tests passed.
 
 ### Phase 11 — Experiments
 
