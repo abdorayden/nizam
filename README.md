@@ -109,6 +109,11 @@ Here, `compile` runs first, then `link`, then `run`. Tasks without dependencies 
 
 ### Template options
 
+- `resource_limits` (optional): global caps for `licenses`, `memory_mb`, and per-task `kind` counts. Unspecified caps are unlimited.
+- `resources` (optional per task): license count, memory in MB, and a kind name held while the task runs. Requests above configured global caps make the template invalid.
+
+For example, set `"resource_limits": {"licenses": 1, "memory_mb": 2048, "kinds": {"compile": 2}}` and give a task `"resources": {"licenses": 1, "memory_mb": 512, "kind": "compile"}`. Run `nizam run templates/resources.json` to see the resource scheduler demo.
+
 - `tasks` (required): object mapping task IDs to task definitions.
 - `cmd` (required per task): a command string or a list of conditional commands.
 - `deps` (optional per task): task IDs that must finish before this task starts. An unknown ID or a dependency cycle makes the template invalid.

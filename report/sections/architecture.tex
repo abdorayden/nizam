@@ -20,3 +20,5 @@ interrupt flag. Worker threads receive owned jobs and return owned results,
 while the scheduler remains the only owner of dependency counts, ready tasks,
 and task outcomes. This keeps process supervision concurrent without sharing
 mutable scheduler state across workers.
+
+\input{sections/resource_gantt}

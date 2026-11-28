@@ -414,13 +414,13 @@ Work through the phases in order. Each phase should end with `cargo fmt`, `cargo
 
 ### Phase 7 — Resource constraints (optional extension)
 
-- [ ] Add `TaskResources { licenses, memory_mb, kind }` to `TaskOptions`.
-- [ ] Add `ResourceLimits { licenses, memory_mb, kinds }` to `Model`.
-- [ ] Validate that a task request does not exceed a global limit.
-- [ ] Track used licenses, memory, and per-kind counts in the scheduler.
-- [ ] Dispatch only when resources are available; release on completion.
-- [ ] Add tests for licenses, memory, and kind limits.
-- [ ] Add a demo template and a Gantt chart for the report.
+- [X] Add `TaskResources { licenses, memory_mb, kind }` to `TaskOptions`.
+- [X] Add `ResourceLimits { licenses, memory_mb, kinds }` to `Model`.
+- [X] Validate that a task request does not exceed a global limit.
+- [X] Track used licenses, memory, and per-kind counts in the scheduler.
+- [X] Dispatch only when resources are available; release on completion.
+- [X] Add tests for licenses, memory, and kind limits.
+- [X] Add a demo template and a Gantt chart for the report.
 
 ### Phase 8 — Logging and CLI
 
