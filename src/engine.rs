@@ -1,7 +1,7 @@
 //! Engine orchestration across JSON templates, scheduling, processes and task state.
 
 use super::executor::{Executor, Job};
-use super::json::{EngineTemplate, Model, Tasks};
+use super::json::{EngineTemplate, Model, ResourceLimits, TaskOptions, TaskResources, Tasks};
 use super::kahn::{self, KahnResult};
 use super::logs::{log_interrupt, log_skip, log_task_error};
 use super::metrics::{self, ScheduleStats};
@@ -11,6 +11,102 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
+
+#[derive(Default)]
+struct ResourceUsage {
+    licenses: u64,
+    memory_mb: u64,
+    kinds: HashMap<String, usize>,
+}
+
+fn task_resources(task: &TaskOptions) -> TaskResources {
+    task.resources.clone().unwrap_or_default()
+}
+
+fn resource_request_error(tasks: &Tasks, limits: Option<&ResourceLimits>) -> Option<String> {
+    for (task_id, task) in tasks {
+        let request = task_resources(task);
+        let Some(limits) = limits else { continue };
+        if limits
+            .licenses
+            .is_some_and(|limit| request.licenses > limit)
+        {
+            return Some(format!(
+                "task `{task_id}` requests {} license(s), above the global limit",
+                request.licenses
+            ));
+        }
+        if limits
+            .memory_mb
+            .is_some_and(|limit| request.memory_mb > limit)
+        {
+            return Some(format!(
+                "task `{task_id}` requests {} MB, above the global memory limit",
+                request.memory_mb
+            ));
+        }
+        if let Some(kind) = request.kind
+            && limits
+                .kinds
+                .as_ref()
+                .and_then(|kinds| kinds.get(&kind))
+                .is_some_and(|limit| *limit == 0)
+        {
+            return Some(format!(
+                "task `{task_id}` requests kind `{kind}`, whose global limit is zero"
+            ));
+        }
+    }
+    None
+}
+
+fn resources_available(
+    task: &TaskOptions,
+    limits: Option<&ResourceLimits>,
+    used: &ResourceUsage,
+) -> bool {
+    let request = task_resources(task);
+    let limits = limits.cloned().unwrap_or_default();
+    if limits
+        .licenses
+        .is_some_and(|limit| used.licenses.saturating_add(request.licenses) > limit)
+        || limits
+            .memory_mb
+            .is_some_and(|limit| used.memory_mb.saturating_add(request.memory_mb) > limit)
+    {
+        return false;
+    }
+    if let Some(kind) = request.kind
+        && let Some(limit) = limits.kinds.as_ref().and_then(|kinds| kinds.get(&kind))
+        && used.kinds.get(&kind).copied().unwrap_or(0) >= *limit
+    {
+        return false;
+    }
+    true
+}
+
+fn reserve_resources(task: &TaskOptions, used: &mut ResourceUsage) {
+    let request = task_resources(task);
+    used.licenses = used.licenses.saturating_add(request.licenses);
+    used.memory_mb = used.memory_mb.saturating_add(request.memory_mb);
+    if let Some(kind) = request.kind {
+        *used.kinds.entry(kind).or_default() += 1;
+    }
+}
+
+fn release_resources(task: &TaskOptions, used: &mut ResourceUsage) {
+    let request = task_resources(task);
+    used.licenses = used.licenses.saturating_sub(request.licenses);
+    used.memory_mb = used.memory_mb.saturating_sub(request.memory_mb);
+    if let Some(kind) = request.kind
+        && let Some(count) = used.kinds.get_mut(&kind)
+    {
+        *count -= 1;
+        if *count == 0 {
+            used.kinds.remove(&kind);
+        }
+    }
+}
 
 pub type LogingError = fn(msg: String);
 pub type LogingWarning = fn(msg: String);
@@ -179,6 +275,11 @@ impl Engine {
             return None;
         }
 
+        if let Some(reason) = resource_request_error(&model.tasks, model.resource_limits.as_ref()) {
+            error(reason);
+            return None;
+        }
+
         let schedule = kahn::sort(&model.tasks);
 
         if schedule.has_cycle {
@@ -318,6 +419,7 @@ impl Engine {
         let mut completed_results: HashMap<String, ProcInfo> = HashMap::new();
         let mut task_states: HashMap<String, TaskState> = HashMap::new();
         let mut running_tasks: BTreeSet<String> = BTreeSet::new();
+        let mut resource_usage = ResourceUsage::default();
         let mut running = 0usize;
         let mut stop_scheduling = false;
         let mut interrupted = false;
@@ -362,7 +464,17 @@ impl Engine {
                 }
 
                 let task_id = match mode {
-                    ExecutionMode::Parallel => ready.pop_first(),
+                    ExecutionMode::Parallel => ready
+                        .iter()
+                        .find(|task_id| {
+                            resources_available(
+                                &model.tasks[*task_id],
+                                model.resource_limits.as_ref(),
+                                &resource_usage,
+                            )
+                        })
+                        .cloned()
+                        .and_then(|task_id| ready.remove(&task_id).then_some(task_id)),
                     ExecutionMode::Sequential => {
                         while schedule
                             .order
@@ -408,6 +520,7 @@ impl Engine {
 
                 match executor.dispatch(job) {
                     Ok(_) => {
+                        reserve_resources(&model.tasks[&task_id], &mut resource_usage);
                         running += 1;
                         running_tasks.insert(task_id.clone());
                     }
@@ -463,6 +576,7 @@ impl Engine {
             let info = result.info;
             running -= 1;
             running_tasks.remove(&task_id);
+            release_resources(&model.tasks[&task_id], &mut resource_usage);
             if info.state == TaskState::Cancelled {
                 if !interrupted {
                     interrupted = true;
