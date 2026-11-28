@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from nizam import Engine, TaskResult
+from nizam import Engine, TaskResult, configure_logging
 from nizam import cli
 
 
@@ -35,7 +35,13 @@ def test_engine_check_graph_and_run_exposes_results(tmp_path):
     assert task.task_id == "one"
     assert task.state == "succeeded"
     assert task.duration_ms >= 0
+    assert task.started_offset_ms >= 0
+    assert task.ended_offset_ms >= task.started_offset_ms
     assert task.reason is None
+
+
+def test_configure_logging_is_exported():
+    configure_logging(False, "error", None)
 
 
 def test_module_cli_init_smoke(tmp_path):

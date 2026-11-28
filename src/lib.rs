@@ -197,6 +197,8 @@ struct ProcInfoWrapper {
     state: TaskState,
     reason: Option<String>,
     duration_ms: u64,
+    started_offset_ms: u64,
+    ended_offset_ms: u64,
     cmd: String,
     status: Option<i32>,
     err: Option<String>,
@@ -212,6 +214,8 @@ impl From<&ProcInfo> for ProcInfoWrapper {
             state: info.state,
             reason: info.reason.clone(),
             duration_ms: info.duration_ms,
+            started_offset_ms: info.started_offset_ms,
+            ended_offset_ms: info.ended_offset_ms,
             cmd: info.cmd.clone(),
             status: info.status.code(),
             err: info.err.clone(),
@@ -254,6 +258,16 @@ impl ProcInfoWrapper {
     }
 
     #[getter]
+    fn started_offset_ms(&self) -> u64 {
+        self.started_offset_ms
+    }
+
+    #[getter]
+    fn ended_offset_ms(&self) -> u64 {
+        self.ended_offset_ms
+    }
+
+    #[getter]
     fn cmd(&self) -> &str {
         &self.cmd
     }
@@ -284,6 +298,13 @@ impl ProcInfoWrapper {
     }
 }
 
+/// Configure the Rust logging sink used by the engine.
+#[pyfunction]
+#[pyo3(signature = (json=false, level="info", file=None))]
+fn configure_logging(json: bool, level: &str, file: Option<&str>) {
+    crate::logs::configure(json, level, file);
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let interrupt = Arc::new(AtomicBool::new(false));
@@ -293,6 +314,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
             PyRuntimeError::new_err(format!("cannot install interrupt handler: {error}"))
         })?;
     let _ = PY_INTERRUPT.set(interrupt);
+    m.add_function(wrap_pyfunction!(configure_logging, m)?)?;
     m.add_class::<EngineWrapper>()?;
     m.add_class::<ExecutionWrapper>()?;
     m.add_class::<ProcInfoWrapper>()?;
