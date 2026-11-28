@@ -8,6 +8,7 @@ fn task(deps: &[&str], weight: f64) -> TaskOptions {
         deps: deps.iter().map(|s| s.to_string()).collect(),
         timeout: None,
         weight: Some(weight),
+        resources: None,
     }
 }
 fn result(id: &str, duration: u64) -> ProcInfo {

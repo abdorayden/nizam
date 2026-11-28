@@ -24,6 +24,7 @@ fn make_tasks(items: &[(&str, &[&str])]) -> HashMap<String, TaskOptions> {
             deps: dep_list,
             timeout: None,
             weight: None,
+            resources: None,
         };
 
         // w nzidouha fi map

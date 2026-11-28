@@ -105,6 +105,28 @@ pub struct TaskOptions {
     pub timeout: Option<f64>,
     #[serde(default)]
     pub weight: Option<f64>,
+    #[serde(default)]
+    pub resources: Option<TaskResources>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TaskResources {
+    #[serde(default)]
+    pub licenses: u64,
+    #[serde(default)]
+    pub memory_mb: u64,
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ResourceLimits {
+    #[serde(default)]
+    pub licenses: Option<u64>,
+    #[serde(default)]
+    pub memory_mb: Option<u64>,
+    #[serde(default)]
+    pub kinds: Option<HashMap<String, usize>>,
 }
 
 pub type Tasks = HashMap<String, TaskOptions>;
@@ -121,6 +143,8 @@ pub struct Model {
     pub cancel_dependents_on_failure: Option<bool>,
     #[serde(default)]
     pub timeout: Option<f64>,
+    #[serde(default)]
+    pub resource_limits: Option<ResourceLimits>,
     pub bind: Option<Bindings>,
     #[serde(default)]
     pub uses: Option<Uses>,
@@ -201,10 +225,14 @@ fn inherit_uses(
     let base = file_path.parent().unwrap_or_else(|| Path::new("."));
     let mut inherited_tasks = Tasks::new();
     let mut inherited_bind = Bindings::new();
+    let mut inherited_resource_limits = None;
 
     for used in uses {
         let used_model = load_with_uses(&base.join(used), stack)?;
         inherited_tasks.extend(used_model.tasks);
+        if used_model.resource_limits.is_some() {
+            inherited_resource_limits = used_model.resource_limits;
+        }
         if let Some(bind) = used_model.bind {
             inherited_bind.extend(bind);
         }
@@ -212,6 +240,9 @@ fn inherit_uses(
 
     inherited_tasks.extend(std::mem::take(&mut model.tasks));
     model.tasks = inherited_tasks;
+    if model.resource_limits.is_none() {
+        model.resource_limits = inherited_resource_limits;
+    }
 
     if let Some(bind) = model.bind.take() {
         inherited_bind.extend(bind);
@@ -346,6 +377,7 @@ impl EngineTemplate {
             exit_on_first_error: og_model.exit_on_first_error,
             cancel_dependents_on_failure: og_model.cancel_dependents_on_failure,
             timeout: og_model.timeout,
+            resource_limits: og_model.resource_limits,
             bind: og_model.bind,
             uses: None,
             tasks: Tasks::new(),
@@ -364,6 +396,7 @@ impl EngineTemplate {
                     deps: option.deps,
                     timeout: option.timeout,
                     weight: option.weight,
+                    resources: option.resources,
                 },
             );
         }

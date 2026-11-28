@@ -15,6 +15,7 @@ fn example_model() -> Model {
             deps: vec![],
             timeout: None,
             weight: None,
+            resources: None,
         },
     );
     tasks.insert(
@@ -24,6 +25,7 @@ fn example_model() -> Model {
             deps: vec!["1".to_string()],
             timeout: None,
             weight: None,
+            resources: None,
         },
     );
     Model {
