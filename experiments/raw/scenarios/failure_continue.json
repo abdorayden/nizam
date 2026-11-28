@@ -1,7 +1,7 @@
 {
   "name": "failure_continue",
   "template": "templates/failures/continue_after_failure.json",
-  "elapsed_ms": 32.222,
+  "elapsed_ms": 32.534,
   "succeeded": false,
   "interrupted": false,
   "stats": {
@@ -17,7 +17,8 @@
     "planned_critical_path": 0.0,
     "planned_critical_path_tasks": [
       "ok",
-      "bad"
+      "bad",
+      "after"
     ],
     "planned_theoretical_speedup": 0.0
   },
@@ -36,7 +37,7 @@
       "reason": "",
       "duration_ms": 10,
       "started_offset_ms": 10,
-      "ended_offset_ms": 21
+      "ended_offset_ms": 20
     },
     {
       "task_id": "after",

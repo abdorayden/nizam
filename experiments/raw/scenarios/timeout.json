@@ -1,22 +1,20 @@
 {
   "name": "timeout",
   "template": "templates/failures/timeout.json",
-  "elapsed_ms": 203.408,
+  "elapsed_ms": 203.236,
   "succeeded": false,
   "interrupted": false,
   "stats": {
-    "work_ms": 262,
+    "work_ms": 263,
     "critical_path_ms": 202,
     "critical_path_tasks": [
-      "slow",
-      "after"
+      "slow"
     ],
-    "theoretical_speedup": 1.297029702970297,
+    "theoretical_speedup": 1.301980198019802,
     "planned_work": 0.0,
     "planned_critical_path": 0.0,
     "planned_critical_path_tasks": [
-      "slow",
-      "after"
+      "slow"
     ],
     "planned_theoretical_speedup": 0.0
   },
@@ -25,7 +23,7 @@
       "task_id": "independent",
       "state": "succeeded",
       "reason": "",
-      "duration_ms": 60,
+      "duration_ms": 61,
       "started_offset_ms": 0,
       "ended_offset_ms": 61
     },
@@ -35,7 +33,7 @@
       "reason": "task exceeded timeout of 0.200 seconds",
       "duration_ms": 202,
       "started_offset_ms": 0,
-      "ended_offset_ms": 203
+      "ended_offset_ms": 202
     },
     {
       "task_id": "after",

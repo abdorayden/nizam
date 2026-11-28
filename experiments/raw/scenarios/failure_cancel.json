@@ -1,7 +1,7 @@
 {
   "name": "failure_cancel",
   "template": "templates/failures/cancel_dependents.json",
-  "elapsed_ms": 21.421,
+  "elapsed_ms": 22.217,
   "succeeded": false,
   "interrupted": false,
   "stats": {
@@ -9,17 +9,13 @@
     "critical_path_ms": 20,
     "critical_path_tasks": [
       "ok",
-      "bad",
-      "after",
-      "grandchild"
+      "bad"
     ],
     "theoretical_speedup": 1.5,
     "planned_work": 0.0,
     "planned_critical_path": 0.0,
     "planned_critical_path_tasks": [
-      "ok",
-      "bad",
-      "after"
+      "independent"
     ],
     "planned_theoretical_speedup": 0.0
   },

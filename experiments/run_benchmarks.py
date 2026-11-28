@@ -18,6 +18,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from contextlib import ExitStack
 from datetime import datetime, timezone
@@ -287,78 +288,48 @@ def write_scenario(
 
 
 def run_interruption(output_dir: Path, template: Path) -> dict:
-    report_path = output_dir / "interruption_report.json"
-    release_binary = REPO_ROOT / "target" / "release" / "nizam"
-    if release_binary.exists():
-        command = [
-            str(release_binary),
-            "--workers",
-            "2",
-            "--report-json",
-            str(report_path),
-            str(template),
-        ]
-    else:
-        command = [
-            sys.executable,
-            "-m",
-            "nizam",
-            "report",
-            "--workers",
-            "2",
-            "--format",
-            "json",
-            "--output",
-            str(report_path),
-            str(template),
-        ]
+    """Interrupt an in-flight execution and capture the resulting task states.
 
+    The Python extension installs a native SIGINT handler that asks the
+    scheduler to stop. Sending SIGINT to this process therefore exercises the
+    same path as Ctrl+C in the CLI while still letting us inspect the report.
+    """
     start = time.perf_counter()
-    process = subprocess.Popen(
-        command,
-        cwd=REPO_ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    time.sleep(0.8)
-    interrupted_after_ms = (time.perf_counter() - start) * 1000.0
-
     if os.name == "nt":
         data = {
             "name": "interruption",
             "template": str(template.relative_to(REPO_ROOT)),
-            "command": command,
             "skipped": "SIGINT interruption scenario is POSIX-only",
         }
-        process.terminate()
-        process.communicate(timeout=10)
     else:
-        process.send_signal(signal.SIGINT)
-        timed_out = False
-        try:
-            stdout, stderr = process.communicate(timeout=10)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            process.kill()
-            stdout, stderr = process.communicate()
-        report = None
-        if report_path.exists():
+        box: dict = {}
+
+        def execute() -> None:
             try:
-                report = json.loads(report_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                report = None
+                box["execution"] = Engine(str(template)).run_with(workers=2)
+            except BaseException as error:  # pragma: no cover - defensive
+                box["error"] = repr(error)
+
+        thread = threading.Thread(target=execute, name="nizam-interrupt")
+        thread.start()
+        time.sleep(0.8)
+        interrupted_after_ms = (time.perf_counter() - start) * 1000.0
+        os.kill(os.getpid(), signal.SIGINT)
+        thread.join(timeout=10)
+
+        execution = box.get("execution")
         data = {
             "name": "interruption",
             "template": str(template.relative_to(REPO_ROOT)),
-            "command": command,
-            "returncode": process.returncode,
+            "method": "SIGINT delivered to the benchmark process",
             "interrupted_after_ms": round(interrupted_after_ms, 3),
             "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 3),
-            "timed_out": timed_out,
-            "report": report,
-            "stdout": stdout,
-            "stderr": stderr,
+            "timed_out": thread.is_alive(),
+            "error": box.get("error"),
+            "interrupted": execution.interrupted if execution else None,
+            "succeeded": execution.succeeded if execution else None,
+            "stats": execution.stats if execution else None,
+            "results": scenario_results(execution) if execution else [],
         }
 
     path = output_dir / "interruption.json"
