@@ -464,17 +464,21 @@ Phase 10 verification: 66 Rust tests and 5 Python tests passed.
 
 ### Phase 11 — Experiments
 
-- [ ] Create `experiments/gen_graphs.py`.
-- [ ] Create `experiments/run_benchmarks.py`.
-- [ ] Create `experiments/plot_results.py`.
-- [ ] Generate graphs: chain, diamond, independent, random DAG, mixed I/O + CPU.
-- [ ] Run sequential and parallel with `workers = 1, 2, 4, 8`.
-- [ ] Use 1 warm-up + 5 repetitions; record median and standard deviation.
-- [ ] Run failure, timeout, interruption, and resource scenarios.
-- [ ] Save raw results in `experiments/raw/`.
-- [ ] Save plots in `experiments/figures/`.
-- [ ] Save LaTeX tables in `experiments/tables/`.
-- [ ] Document hardware, software versions, and commands in `experiments/README.md`.
+- [X] Create `experiments/gen_graphs.py`.
+- [X] Create `experiments/run_benchmarks.py`.
+- [X] Create `experiments/plot_results.py`.
+- [X] Generate graphs: chain, diamond, independent, random DAG, mixed I/O + CPU.
+- [X] Run sequential and parallel with `workers = 1, 2, 4, 8`.
+- [X] Use 1 warm-up + 5 repetitions; record median and standard deviation.
+- [X] Run failure, timeout, interruption, and resource scenarios.
+- [X] Save raw results in `experiments/raw/`.
+- [X] Save plots in `experiments/figures/`.
+- [X] Save LaTeX tables in `experiments/tables/`.
+- [X] Document hardware, software versions, and commands in `experiments/README.md`.
+
+Phase 11 verification: 72 Rust tests and 7 Python tests passed; the full
+benchmark and scenario pipeline regenerated `experiments/raw/`,
+`experiments/figures/`, and `experiments/tables/`.
 
 ### Phase 12 — Report, slides, and demo
 
