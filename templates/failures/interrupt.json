@@ -1,0 +1,11 @@
+// Long-running tasks used by the Ctrl+C demonstration. Two tasks occupy the
+// workers; the dependent tasks remain pending and are cancelled on interrupt.
+{
+    "limite_tasks": 2,
+    "tasks": {
+        "long_a":  { "cmd": "sleep 5" },
+        "long_b":  { "cmd": "sleep 5" },
+        "after_a": { "cmd": "echo should not run", "deps": ["long_a"] },
+        "after_b": { "cmd": "echo should not run", "deps": ["long_b"] }
+    }
+}

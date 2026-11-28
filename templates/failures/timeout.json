@@ -1,0 +1,11 @@
+// The global timeout kills `slow` after 0.2s. `after` is skipped because its
+// dependency timed out, while the independent task still completes.
+{
+    "limite_tasks": 2,
+    "timeout": 0.2,
+    "tasks": {
+        "slow":        { "cmd": "sleep 5" },
+        "after":       { "cmd": "echo this is skipped", "deps": ["slow"] },
+        "independent": { "cmd": "sleep 0.05" }
+    }
+}
