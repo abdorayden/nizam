@@ -1,0 +1,36 @@
+{
+  "limite_tasks": 3,
+  "resource_limits": {
+    "licenses": 1,
+    "memory_mb": 1024,
+    "kinds": {
+      "compile": 1
+    }
+  },
+  "tasks": {
+    "compile_a": {
+      "cmd": [
+        { "when": { "os": "linux" }, "run": "sleep 0.7" },
+        { "when": { "os": "windows" }, "run": "cmd /C timeout /T 1" },
+        { "run": "sleep 0.7" }
+      ],
+      "resources": { "licenses": 1, "memory_mb": 512, "kind": "compile" }
+    },
+    "compile_b": {
+      "cmd": [
+        { "when": { "os": "linux" }, "run": "sleep 0.7" },
+        { "when": { "os": "windows" }, "run": "cmd /C timeout /T 1" },
+        { "run": "sleep 0.7" }
+      ],
+      "resources": { "licenses": 1, "memory_mb": 512, "kind": "compile" }
+    },
+    "link": {
+      "cmd": [
+        { "when": { "os": "linux" }, "run": "sleep 0.7" },
+        { "when": { "os": "windows" }, "run": "cmd /C timeout /T 1" },
+        { "run": "sleep 0.7" }
+      ],
+      "resources": { "memory_mb": 256, "kind": "link" }
+    }
+  }
+}

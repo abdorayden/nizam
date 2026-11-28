@@ -1,0 +1,24 @@
+% Illustrative schedule for templates/resources.json. The compile resource is
+% limited to one active task; the link task uses another kind and overlaps.
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.6cm,y=0.85cm]
+  \draw[->] (0,0) -- (5.4,0) node[right] {time (s)};
+  \foreach \x in {0,1,2,3,4,5} {
+    \draw (\x,0.08) -- (\x,-0.08) node[below] {\x};
+    \draw[gray!20] (\x,0.12) -- (\x,3.3);
+  }
+  \node[left] at (0,3) {compile\_a};
+  \node[left] at (0,2) {compile\_b};
+  \node[left] at (0,1) {link};
+  \draw[fill=blue!45] (0.05,2.78) rectangle (1.85,3.22);
+  \draw[fill=blue!45] (1.95,1.78) rectangle (3.75,2.22);
+  \draw[fill=orange!60] (0.05,0.78) rectangle (1.85,1.22);
+  \node[above] at (0.95,3.22) {license 1};
+  \node[above] at (2.85,2.22) {license 1};
+\end{tikzpicture}
+\caption{Resource constrained schedule: compile tasks serialize while the
+independent link task overlaps because it does not request the compile kind or
+license. Durations are illustrative.}
+\label{fig:resource-gantt}
+\end{figure}
