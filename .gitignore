@@ -4,5 +4,6 @@ nizam/__pycache__/*
 nizam/nizam.abi3.so
 nizam/_core.abi3.so
 tests/__pycache__/*
+experiments/__pycache__/*
 .venv/*
 demo/
