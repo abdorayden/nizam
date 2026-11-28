@@ -1,0 +1,82 @@
+\documentclass{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\usetheme{default}
+\usecolortheme{default}
+\title[Nizam]{Nizam: Parallel Task Graph Executor}
+\subtitle{A parallel task runner for declarative command graphs}
+\author[Project Team]{Advanced Operating Systems Project Team}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\begin{frame}{Problem}
+  \begin{itemize}
+    \item Builds and CI systems need task graphs with precedence.
+    \item Make runs sequentially; others add parallel fan-out ad hoc.
+    \item Nizam provides a small engine: validate, schedule, execute, measure.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Design}
+  \begin{itemize}
+    \item Load and validate JSON task graph.
+    \item Deterministic Kahn schedule with parallel levels.
+    \item Process pool with worker limit and resource constraints.
+    \item Failure, timeout, interrupt, metrics.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Experiments}
+  \begin{itemize}
+    \item Graphs: chain, diamond, independent, random DAG, mixed I/O + CPU.
+    \item Protocol: 1 warm-up + 5 repetitions, workers 1, 2, 4, 8.
+    \item Result: chain unaffected; diamond reaches ~2.2x; independent ~7.8x; mixed bounded by 4 cores.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Error Handling}
+  \begin{itemize}
+    \item Task failure, dependent cancellation, continue-after-failure.
+    \item Timeouts, spawn failures, user interruption.
+    \item Interruption exits with status 130.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Demonstration}
+  \begin{enumerate}
+    \item Normal run.
+    \item Concurrent run with worker limit.
+    \item Controlled failure.
+    \item Timeout.
+    \item Interruption.
+    \item Performance run.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item Full pipeline implemented and tested.
+    \item Experiments confirm critical-path behaviour.
+    \item Error handling and resource limits operational.
+  \end{itemize}
+  \begin{block}{Thank you}
+    Questions?
+  \end{block}
+\end{frame}
+
+\end{document}
