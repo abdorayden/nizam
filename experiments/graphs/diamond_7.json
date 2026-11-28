@@ -1,0 +1,55 @@
+{
+  "limite_tasks": 8,
+  "tasks": {
+    "branch_1": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "root"
+      ],
+      "weight": 0.2
+    },
+    "branch_2": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "root"
+      ],
+      "weight": 0.2
+    },
+    "branch_3": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "root"
+      ],
+      "weight": 0.2
+    },
+    "branch_4": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "root"
+      ],
+      "weight": 0.2
+    },
+    "merge": {
+      "cmd": "sleep 0.10",
+      "deps": [
+        "branch_1",
+        "branch_2",
+        "branch_3",
+        "branch_4"
+      ],
+      "weight": 0.1
+    },
+    "root": {
+      "cmd": "sleep 0.10",
+      "weight": 0.1
+    },
+    "verify": {
+      "cmd": "sleep 0.05",
+      "deps": [
+        "merge"
+      ],
+      "weight": 0.05
+    }
+  },
+  "timeout": 30
+}

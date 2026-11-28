@@ -1,0 +1,59 @@
+{
+  "limite_tasks": 8,
+  "tasks": {
+    "t01": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "t02": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t01"
+      ],
+      "weight": 0.2
+    },
+    "t03": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t02"
+      ],
+      "weight": 0.2
+    },
+    "t04": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t03"
+      ],
+      "weight": 0.2
+    },
+    "t05": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t04"
+      ],
+      "weight": 0.2
+    },
+    "t06": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t05"
+      ],
+      "weight": 0.2
+    },
+    "t07": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t06"
+      ],
+      "weight": 0.2
+    },
+    "t08": {
+      "cmd": "sleep 0.20",
+      "deps": [
+        "t07"
+      ],
+      "weight": 0.2
+    }
+  },
+  "timeout": 30
+}

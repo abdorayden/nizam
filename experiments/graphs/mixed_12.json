@@ -1,0 +1,72 @@
+{
+  "limite_tasks": 8,
+  "tasks": {
+    "cpu_01": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "cpu_02": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "cpu_03": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "cpu_04": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "cpu_05": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "cpu_06": {
+      "cmd": "python3 experiments/cpu_task.py 0.20",
+      "weight": 0.2
+    },
+    "done": {
+      "cmd": "sleep 0.05",
+      "deps": [
+        "io_01",
+        "io_02",
+        "io_03",
+        "io_04",
+        "io_05",
+        "io_06",
+        "cpu_01",
+        "cpu_02",
+        "cpu_03",
+        "cpu_04",
+        "cpu_05",
+        "cpu_06"
+      ],
+      "weight": 0.05
+    },
+    "io_01": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "io_02": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "io_03": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "io_04": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "io_05": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "io_06": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    }
+  },
+  "timeout": 30
+}

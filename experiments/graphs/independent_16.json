@@ -1,0 +1,70 @@
+{
+  "limite_tasks": 8,
+  "tasks": {
+    "job_01": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_02": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_03": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_04": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_05": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_06": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_07": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_08": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_09": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_10": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_11": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_12": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_13": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_14": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_15": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    },
+    "job_16": {
+      "cmd": "sleep 0.20",
+      "weight": 0.2
+    }
+  },
+  "timeout": 30
+}

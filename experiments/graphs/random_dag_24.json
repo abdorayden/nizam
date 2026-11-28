@@ -1,0 +1,164 @@
+{
+  "limite_tasks": 8,
+  "tasks": {
+    "l0_t0": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l0_t1": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l0_t2": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l0_t3": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l0_t4": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l0_t5": {
+      "cmd": "sleep 0.15",
+      "weight": 0.15
+    },
+    "l1_t0": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t0"
+      ],
+      "weight": 0.15
+    },
+    "l1_t1": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t1",
+        "l0_t5"
+      ],
+      "weight": 0.15
+    },
+    "l1_t2": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t5"
+      ],
+      "weight": 0.15
+    },
+    "l1_t3": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t5"
+      ],
+      "weight": 0.15
+    },
+    "l1_t4": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t4"
+      ],
+      "weight": 0.15
+    },
+    "l1_t5": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l0_t0",
+        "l0_t5"
+      ],
+      "weight": 0.15
+    },
+    "l2_t0": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t1"
+      ],
+      "weight": 0.15
+    },
+    "l2_t1": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t4"
+      ],
+      "weight": 0.15
+    },
+    "l2_t2": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t4"
+      ],
+      "weight": 0.15
+    },
+    "l2_t3": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t5"
+      ],
+      "weight": 0.15
+    },
+    "l2_t4": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t1",
+        "l1_t3"
+      ],
+      "weight": 0.15
+    },
+    "l2_t5": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l1_t0",
+        "l1_t1"
+      ],
+      "weight": 0.15
+    },
+    "l3_t0": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t2",
+        "l2_t5"
+      ],
+      "weight": 0.15
+    },
+    "l3_t1": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t1"
+      ],
+      "weight": 0.15
+    },
+    "l3_t2": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t0",
+        "l2_t5"
+      ],
+      "weight": 0.15
+    },
+    "l3_t3": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t0",
+        "l2_t2"
+      ],
+      "weight": 0.15
+    },
+    "l3_t4": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t2",
+        "l2_t4"
+      ],
+      "weight": 0.15
+    },
+    "l3_t5": {
+      "cmd": "sleep 0.15",
+      "deps": [
+        "l2_t5"
+      ],
+      "weight": 0.15
+    }
+  },
+  "timeout": 30
+}
