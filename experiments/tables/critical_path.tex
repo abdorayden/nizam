@@ -1,0 +1,17 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Graph & Tasks & Work (s) & Critical path (s) & Theoretical speedup \\
+\midrule
+\texttt{chain\_8} & 8 & 1.65 & 1.65 & 1.00 \\
+\texttt{diamond\_7} & 7 & 1.12 & 0.49 & 2.25 \\
+\texttt{independent\_16} & 16 & 3.30 & 0.21 & 15.34 \\
+\texttt{random\_dag\_24} & 24 & 3.70 & 0.63 & 5.89 \\
+\texttt{mixed\_12} & 13 & 2.75 & 0.32 & 8.63 \\
+\bottomrule
+\end{tabular}
+\caption{Measured work and critical path per graph.}
+\label{tab:critical-path}
+\end{table}

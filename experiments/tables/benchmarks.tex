@@ -1,0 +1,41 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Graph & Mode & Workers & Median (ms) & Std (ms) & Speedup & Work (ms) \\
+\midrule
+\texttt{chain\_8} & seq. & 1 & 1657 & 20 & 1.00 & 1646 \\
+\texttt{chain\_8} & par. & 1 & 1680 & 25 & 0.99 & 1671 \\
+\texttt{chain\_8} & par. & 2 & 1684 & 17 & 0.98 & 1677 \\
+\texttt{chain\_8} & par. & 4 & 1692 & 27 & 0.98 & 1684 \\
+\texttt{chain\_8} & par. & 8 & 1671 & 16 & 0.99 & 1662 \\
+\midrule
+\texttt{diamond\_7} & seq. & 1 & 1126 & 22 & 1.00 & 1119 \\
+\texttt{diamond\_7} & par. & 1 & 1109 & 14 & 1.01 & 1105 \\
+\texttt{diamond\_7} & par. & 2 & 718 & 33 & 1.57 & 1136 \\
+\texttt{diamond\_7} & par. & 4 & 507 & 18 & 2.22 & 1134 \\
+\texttt{diamond\_7} & par. & 8 & 505 & 19 & 2.23 & 1112 \\
+\midrule
+\texttt{independent\_16} & seq. & 1 & 3314 & 21 & 1.00 & 3299 \\
+\texttt{independent\_16} & par. & 1 & 3284 & 24 & 1.01 & 3272 \\
+\texttt{independent\_16} & par. & 2 & 1659 & 10 & 2.00 & 3278 \\
+\texttt{independent\_16} & par. & 4 & 827 & 8 & 4.01 & 3276 \\
+\texttt{independent\_16} & par. & 8 & 423 & 6 & 7.83 & 3301 \\
+\midrule
+\texttt{random\_dag\_24} & seq. & 1 & 3721 & 11 & 1.00 & 3703 \\
+\texttt{random\_dag\_24} & par. & 1 & 3714 & 34 & 1.00 & 3694 \\
+\texttt{random\_dag\_24} & par. & 2 & 1852 & 4 & 2.01 & 3683 \\
+\texttt{random\_dag\_24} & par. & 4 & 1069 & 4 & 3.48 & 3685 \\
+\texttt{random\_dag\_24} & par. & 8 & 631 & 6 & 5.89 & 3694 \\
+\midrule
+\texttt{mixed\_12} & seq. & 1 & 2755 & 40 & 1.00 & 2745 \\
+\texttt{mixed\_12} & par. & 1 & 2739 & 100 & 1.01 & 2728 \\
+\texttt{mixed\_12} & par. & 2 & 1436 & 52 & 1.92 & 2772 \\
+\texttt{mixed\_12} & par. & 4 & 771 & 13 & 3.58 & 2789 \\
+\texttt{mixed\_12} & par. & 8 & 545 & 18 & 5.05 & 3247 \\
+\bottomrule
+\end{tabular}
+\caption{Sequential and parallel runtime (median of five runs).}
+\label{tab:benchmarks}
+\end{table}

@@ -1,0 +1,17 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrrrrrl}
+\toprule
+Scenario & Succeeded & Failed & Timed out & Skipped & Cancelled & Result \\
+\midrule
+failure cancel & 2 & 1 & 0 & 2 & 0 & expected failure \\
+failure continue & 2 & 1 & 0 & 0 & 0 & expected failure \\
+timeout & 1 & 0 & 1 & 1 & 0 & expected failure \\
+resources & 3 & 0 & 0 & 0 & 0 & all succeeded \\
+interruption & 0 & 0 & 0 & 0 & 4 & interrupted after 0.8s \\
+\bottomrule
+\end{tabular}
+\caption{Task states observed in the controlled scenarios.}
+\label{tab:scenarios}
+\end{table}
