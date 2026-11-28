@@ -1,0 +1,4 @@
+task_id,state,duration_ms,started_offset_ms,ended_offset_ms,reason
+compile_a,succeeded,708,0,708,
+compile_b,succeeded,707,708,1416,
+link,succeeded,707,0,707,

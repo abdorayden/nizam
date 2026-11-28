@@ -1,0 +1,47 @@
+{
+  "name": "resources",
+  "template": "templates/resources.json",
+  "elapsed_ms": 1416.489,
+  "succeeded": true,
+  "interrupted": false,
+  "stats": {
+    "work_ms": 2122,
+    "critical_path_ms": 708,
+    "critical_path_tasks": [
+      "compile_a"
+    ],
+    "theoretical_speedup": 2.9971751412429377,
+    "planned_work": 0.0,
+    "planned_critical_path": 0.0,
+    "planned_critical_path_tasks": [
+      "compile_a"
+    ],
+    "planned_theoretical_speedup": 0.0
+  },
+  "results": [
+    {
+      "task_id": "compile_a",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 708,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 708
+    },
+    {
+      "task_id": "compile_b",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 707,
+      "started_offset_ms": 708,
+      "ended_offset_ms": 1416
+    },
+    {
+      "task_id": "link",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 707,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 707
+    }
+  ]
+}

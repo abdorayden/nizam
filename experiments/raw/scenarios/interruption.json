@@ -1,0 +1,33 @@
+{
+  "name": "interruption",
+  "template": "templates/failures/interrupt.json",
+  "command": [
+    "/home/rayden/Projects/nizam/target/release/nizam",
+    "--workers",
+    "2",
+    "--report-json",
+    "/home/rayden/Projects/nizam/experiments/raw/scenarios/interruption_report.json",
+    "/home/rayden/Projects/nizam/templates/failures/interrupt.json"
+  ],
+  "returncode": 130,
+  "interrupted_after_ms": 800.533,
+  "elapsed_ms": 811.613,
+  "timed_out": false,
+  "report": {
+    "work_ms": 1618,
+    "critical_path_ms": 809,
+    "critical_path_tasks": [
+      "long_b"
+    ],
+    "theoretical_speedup": 2.0,
+    "planned_work": 0.0,
+    "planned_critical_path": 0.0,
+    "planned_critical_path_tasks": [
+      "long_b",
+      "after_b"
+    ],
+    "planned_theoretical_speedup": 0.0
+  },
+  "stdout": "\n== /home/rayden/Projects/nizam/templates/failures/interrupt.json ==\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(1) task=- niveau 1 pr\u00eat: long_a, long_b\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(1) task=- niveau 2 pr\u00eat: after_a, after_b\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(1) task=- 4 t\u00e2che(s) f 2 niveau(x)\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(1) task=- running 4 task(s) with a concurrency limit of 2\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(3) task=long_a start cmd=sleep 5\n2026-11-28 10:17:16 [INFO   ] pid=356697 thread=ThreadId(4) task=long_b start cmd=sleep 5\n2026-11-28 10:17:17 [INFO   ] pid=356697 thread=ThreadId(3) task=long_a end duration_ms=809\n2026-11-28 10:17:17 [INFO   ] pid=356697 thread=ThreadId(4) task=long_b end duration_ms=809\n2026-11-28 10:17:17 [INFO   ] pid=356697 thread=ThreadId(1) task=- 2 level(s), 0 ok, 0 failed, 0 skipped, 4 cancelled, 809.69ms\n\n0/1 template(s) completed successfully\n",
+  "stderr": "2026-11-28 10:17:17 [WARNING] pid=356697 thread=ThreadId(1) task=- interrupted by user\n"
+}

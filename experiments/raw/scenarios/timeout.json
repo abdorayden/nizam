@@ -1,0 +1,49 @@
+{
+  "name": "timeout",
+  "template": "templates/failures/timeout.json",
+  "elapsed_ms": 203.408,
+  "succeeded": false,
+  "interrupted": false,
+  "stats": {
+    "work_ms": 262,
+    "critical_path_ms": 202,
+    "critical_path_tasks": [
+      "slow",
+      "after"
+    ],
+    "theoretical_speedup": 1.297029702970297,
+    "planned_work": 0.0,
+    "planned_critical_path": 0.0,
+    "planned_critical_path_tasks": [
+      "slow",
+      "after"
+    ],
+    "planned_theoretical_speedup": 0.0
+  },
+  "results": [
+    {
+      "task_id": "independent",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 60,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 61
+    },
+    {
+      "task_id": "slow",
+      "state": "timed_out",
+      "reason": "task exceeded timeout of 0.200 seconds",
+      "duration_ms": 202,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 203
+    },
+    {
+      "task_id": "after",
+      "state": "skipped",
+      "reason": "dependency `slow` failed",
+      "duration_ms": 0,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 0
+    }
+  ]
+}

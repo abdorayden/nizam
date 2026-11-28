@@ -1,0 +1,68 @@
+{
+  "name": "failure_cancel",
+  "template": "templates/failures/cancel_dependents.json",
+  "elapsed_ms": 21.421,
+  "succeeded": false,
+  "interrupted": false,
+  "stats": {
+    "work_ms": 30,
+    "critical_path_ms": 20,
+    "critical_path_tasks": [
+      "ok",
+      "bad",
+      "after",
+      "grandchild"
+    ],
+    "theoretical_speedup": 1.5,
+    "planned_work": 0.0,
+    "planned_critical_path": 0.0,
+    "planned_critical_path_tasks": [
+      "ok",
+      "bad",
+      "after"
+    ],
+    "planned_theoretical_speedup": 0.0
+  },
+  "results": [
+    {
+      "task_id": "independent",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 10
+    },
+    {
+      "task_id": "ok",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 10
+    },
+    {
+      "task_id": "bad",
+      "state": "failed",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 10,
+      "ended_offset_ms": 21
+    },
+    {
+      "task_id": "after",
+      "state": "skipped",
+      "reason": "dependency `bad` failed",
+      "duration_ms": 0,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 0
+    },
+    {
+      "task_id": "grandchild",
+      "state": "skipped",
+      "reason": "dependency `bad` failed",
+      "duration_ms": 0,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 0
+    }
+  ]
+}

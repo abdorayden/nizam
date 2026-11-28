@@ -1,0 +1,50 @@
+{
+  "name": "failure_continue",
+  "template": "templates/failures/continue_after_failure.json",
+  "elapsed_ms": 32.222,
+  "succeeded": false,
+  "interrupted": false,
+  "stats": {
+    "work_ms": 30,
+    "critical_path_ms": 30,
+    "critical_path_tasks": [
+      "ok",
+      "bad",
+      "after"
+    ],
+    "theoretical_speedup": 1.0,
+    "planned_work": 0.0,
+    "planned_critical_path": 0.0,
+    "planned_critical_path_tasks": [
+      "ok",
+      "bad"
+    ],
+    "planned_theoretical_speedup": 0.0
+  },
+  "results": [
+    {
+      "task_id": "ok",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 0,
+      "ended_offset_ms": 10
+    },
+    {
+      "task_id": "bad",
+      "state": "failed",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 10,
+      "ended_offset_ms": 21
+    },
+    {
+      "task_id": "after",
+      "state": "succeeded",
+      "reason": "",
+      "duration_ms": 10,
+      "started_offset_ms": 21,
+      "ended_offset_ms": 31
+    }
+  ]
+}
