@@ -1,0 +1,37 @@
+\section{Execution State Machine}
+\label{sec:state-machine}
+
+The task-level state machine is small but closed. A task moves through the
+states
+
+\begin{itemize}
+  \item \texttt{ready}: the task is known and waiting for its predecessors.
+  \item \texttt{running}: a worker has started the command and is collecting the
+    result.
+  \item \texttt{succeeded}: the command exited successfully.
+  \item \texttt{failed}: the command exited unsuccessfully, or the process could
+    not be spawned (\texttt{never\_run}).
+  \item \texttt{timed\_out}: the task exceeded its deadline.
+  \item \texttt{skipped}: a predecessor failed or the task was cancelled before
+    it started.
+  \item \texttt{cancelled}: the execution was interrupted or a failure cancelled
+    the task.
+\end{itemize}
+
+Transitions are:
+
+\begin{itemize}
+  \item \texttt{ready} $\rightarrow$ \texttt{running}: the scheduler dispatches a
+    task from a batch of ready tasks.
+  \item \texttt{running} $\rightarrow$ \texttt{succeeded}, \texttt{failed}, or
+    \texttt{timed\_out}: the worker reports the outcome.
+  \item \texttt{running} $\rightarrow$ \texttt{cancelled}: the shared interrupt
+    flag is observed, or a failure cancels the task.
+  \item \texttt{failed} $\rightarrow$ \texttt{skipped}: dependents of a failed task
+    are skipped when dependent cancellation is enabled.
+  \item \texttt{interrupted}: the execution stops dispatching, running tasks are
+    cancelled, and pending tasks are left unscheduled.
+\end{itemize}
+
+The engine additionally distinguishes the spawn-failure case from the ordinary
+failure case through the \texttt{never\_run} flag reported by the worker.

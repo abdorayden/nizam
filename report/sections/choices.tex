@@ -1,0 +1,10 @@
+\section{Choice of Processes}
+\label{sec:choice}
+
+Nizam uses a pool of worker processes rather than worker threads. Each task is
+executed by an operating-system process owned by a worker, which keeps address
+space and failure isolation between tasks. The scheduler thread owns dependency
+counts, the ready queue, and task outcomes; workers own job consumption and
+process supervision. Using processes instead of threads avoids sharing mutable
+scheduler state, keeps signal handling simple, and provides the concurrency
+required by the course theme.

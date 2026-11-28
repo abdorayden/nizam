@@ -1,0 +1,37 @@
+\section{Error Handling}
+\label{sec:errors}
+
+The engine distinguishes user failures from infrastructure failures. A task
+spawn failure is reported with the task state \texttt{failed} and
+\texttt{never\_run}. A non-zero exit marks the task \texttt{failed}; the
+\texttt{exit\_on\_first\_error} option then stops new dispatches, and the
+\texttt{cancel\_dependents\_on\_failure} option decides whether transitive
+dependents are skipped. A task that exceeds its deadline is reported as
+\texttt{timed\_out}. A user interrupt is handled through the interrupt flag and
+marks running tasks as \texttt{cancelled}.
+
+The engine uses callback based logging that reports the date and time, the log
+level, the process identifier, the thread identifier, the task concerned, the
+start and end of the processing, the detected errors, and the exit code, which
+keeps the behaviour observable during both normal runs and failure scenarios.
+
+\section{Error Handling Matrix}
+\label{sec:error-matrix}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{l l l}
+\toprule
+Scenario & Detected state & Handling \\
+\midrule
+Task exit code $n \neq 0$ & failed & cancel dependents or continue, per configuration \\
+Task timeout & timed\_out & dependent tasks skipped, unrelated tasks continue \\
+Task spawn failure & failed with \texttt{never\_run} & task skipped, engine continues \\
+User interrupt & interrupted & running and pending tasks cancelled, exit status 130 \\
+Invalid template & validation error & execution refused before scheduling \\
+Dependency cycle & validation error & scheduling refused before execution \\
+Unknown task reference & validation error & scheduling refused before execution \\
+\end{tabular}
+\caption{Error-handling matrix.}
+\label{tab:error-matrix}
+\end{table}

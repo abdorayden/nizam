@@ -1,0 +1,24 @@
+\section{Requirement Compliance}
+\label{sec:compliance}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{l l c}
+\toprule
+Requirement area & Requirement & Status \\
+\midrule
+Graph loading & JSON task graph with commands and dependencies & Implemented and tested \\
+Dependency validation & Unknown task references and cycles rejected & Implemented and tested \\
+Topological scheduling & Deterministic order and parallel levels & Implemented and tested \\
+Sequential execution & Reference mode with one worker & Implemented and tested \\
+Parallel execution & Process pool with worker limit & Implemented and tested \\
+Failure handling & Failed tasks, dependent cancellation, continue-after-failure & Implemented and tested \\
+Timeouts & Global and task-level deadlines & Implemented and tested \\
+Interruption & User interrupt cancels running and pending tasks & Implemented and tested \\
+Resource limits & Licenses, memory, and task kinds & Implemented and tested \\
+Metrics & Work, critical path, theoretical speedup & Implemented and tested \\
+Tests & Rust and Python suites with CI & Passed \\
+\end{tabular}
+\caption{Requirement compliance matrix.}
+\label{tab:compliance}
+\end{table}

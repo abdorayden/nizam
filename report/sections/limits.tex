@@ -1,0 +1,15 @@
+\section{Limits}
+\label{sec:limits}
+
+The current implementation reports planned values from task weights, while
+measured values come from observed durations. The longest-path routine resolves
+ties by task identifier order and therefore reports an arbitrary path among tied
+optimal paths.
+
+The resource scheduler validates requested licenses, memory, and task kinds
+against the configured global limits, and the engine reports the observed
+schedule through task offsets. The scheduler currently keeps a single global
+timeout and a single global interrupt flag shared by all tasks in an execution.
+
+The interruption path is cooperative: the engine polls the interrupt flag from
+the scheduler loop, so a task that ignores the termination request keeps running.

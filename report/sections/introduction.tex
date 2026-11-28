@@ -1,0 +1,77 @@
+\section{Introduction}
+
+Nizam is a task runner for command pipelines that are expressed as dependency
+graphs. Users describe tasks in a JSON template, list the task identifiers each
+task depends on, and let Nizam decide which tasks may run at the same time.
+Tasks that share no dependency run concurrently, tasks that share a dependency
+wait for it, and the engine reports the measured behaviour of every task.
+
+Build tools already solve a similar problem. Make runs tasks in order, Bazel
+builds targets in parallel when the dependency graph allows it, and internal
+CI systems fan out independent jobs over many workers. Nizam focuses on the
+engine in the middle: parsing and validating a declarative graph, computing a
+deterministic schedule, supervising a pool of process workers, and turning the
+execution into measurements of work and critical path.
+
+This report describes the implemented engine, its concurrency model, its error
+handling, the experiments that quantify its behaviour, and the remaining limits
+of the implementation.
+
+\section{Problem Formulation}
+
+A task graph is a directed acyclic graph in which a vertex is a task and an arc
+is a precedence constraint. Formally, a graph is a tuple \(G=(V,E)\), where each
+task \(v \in V\) owns a command \(cmd(v)\) and a set of predecessors
+\(\mathrm{Dep}(v) \subseteq V\), and each edge \((u,v) \in E\) means that task
+\(u\) must finish before task \(v\) starts.
+
+The engine has to answer the following classes of questions:
+
+\begin{itemize}
+  \item Which tasks are ready, and in which order may they run?
+  \item How many tasks may run at once, and how many workers are available?
+  \item What happens when a task fails, times out, or is interrupted?
+  \item Which tasks are skipped as a consequence?
+  \item How much work and how much critical path does the graph have?
+\end{itemize}
+
+The delivered implementation covers the mandatory theme feature set (JSON graph
+loading, validation, topological ordering, sequential execution, parallel
+execution, worker limit, logging, failure handling, dependent cancellation, and
+critical-path computation) plus the optional resource limits.
+
+The implementation is delivered as a Rust library with a PyO3 binding and a
+command-line front end, and is exercised by a Rust and a Python test suite. The
+behaviour of the runner is documented in the project README and in the
+experiments described in the next sections.
+
+\section{Theoretical Background}
+
+For a schedule of task durations \(d(v)\), the total work is defined as
+
+\[
+W = \sum_{v \in V} d(v),
+\]
+
+and the critical path of a graph is the longest chain of dependent tasks,
+
+\[
+C = \max_{\text{paths } p} \sum_{v \in p} d(v).
+\]
+
+The theoretical speedup of unlimited parallelism is
+
+\[
+S = \frac{W}{C}.
+\]
+
+A parallel execution cannot finish faster than the critical path, and cannot
+finish faster than the work divided by the number of effective workers. The
+engine reports both the measured and the planned values: the measured values use
+the observed task durations, while the planned values use the optional task
+weights declared in the template.
+
+Experiments measure wall-clock time with a sequential reference execution and
+compare it with parallel configurations using the median of five repetitions.
+The reported speedup is the ratio of the sequential median to the parallel
+median, and the standard deviation describes the spread of the repetitions.

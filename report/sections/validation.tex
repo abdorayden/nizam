@@ -1,0 +1,18 @@
+\section{Validation Strategy}
+\label{sec:validation}
+
+Before any task is dispatched, Nizam validates the loaded template. Task
+identifiers must exist, the dependency graph must be acyclic, limits must be
+positive where required, and binding and inheritance references must resolve.
+A validation failure refuses the execution before scheduling starts, and an
+invalid schedule is reported before the first task is launched.
+
+The engine therefore separates the phases of the pipeline:
+
+\begin{enumerate}
+  \item Load the template and resolve bindings and inherited templates.
+  \item Validate tasks, dependencies, and limits.
+  \item Compute a deterministic topological order and parallel levels.
+  \item Execute levels in order, dispatching batches up to the worker limit.
+  \item Collect results, compute metrics, and report outcomes.
+\end{enumerate}

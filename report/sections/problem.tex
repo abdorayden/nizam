@@ -1,0 +1,22 @@
+\section{Problem Formulation}
+
+A task graph is a directed acyclic graph in which a vertex is a task and an arc
+is a precedence constraint. Formally, a graph is a tuple \(G=(V,E)\), where each
+task \(v \in V\) owns a command \(cmd(v)\) and a set of predecessors
+\(\mathrm{Dep}(v) \subseteq V\), and each edge \((u,v) \in E\) means that task
+\(u\) must finish before task \(v\) starts.
+
+The engine has to answer the following classes of questions:
+
+\begin{itemize}
+  \item Which tasks are ready, and in which order may they run?
+  \item How many tasks may run at once, and how many workers are available?
+  \item What happens when a task fails, times out, or is interrupted?
+  \item Which tasks are skipped as a consequence?
+  \item How much work and how much critical path does the graph have?
+\end{itemize}
+
+The delivered implementation covers the mandatory theme feature set (JSON graph
+loading, validation, topological ordering, sequential execution, parallel
+execution, worker limit, logging, failure handling, dependent cancellation, and
+critical-path computation) plus the optional resource limits.

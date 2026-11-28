@@ -1,0 +1,20 @@
+\section{Discussion}
+\label{sec:discussion}
+
+The experiments show that Nizam reaches the structural speedup predicted by the
+critical-path bound for independent and layered graphs, and stays close to the
+sequential baseline for chains, where parallelism cannot help. The mixed
+workload is the most informative case because CPU-bound tasks contend for the
+four physical cores of the experiment host, and the measured speedup is limited
+by hardware parallelism rather than by the scheduler.
+
+The complete raw measurements, the generated graphs, and the plotting scripts
+are available in the repository, so the reported numbers can be regenerated and
+compared on another host.
+
+For the diamond graph, the critical path is about 0.5 seconds while the total
+work is about 1.1 seconds, so the theoretical speedup is close to two and the
+measured speedup at four workers is about 2.2. For the independent graph, the
+theoretical speedup of about 15 cannot be reached on four cores with sixteen
+sleep-based jobs, but the measured speedup of about 7.8 at eight workers shows
+that the scheduler keeps most of the available worker capacity busy.

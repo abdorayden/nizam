@@ -1,0 +1,8 @@
+\section{Communication and Synchronization}
+\label{sec:communication}
+
+The scheduler and the workers communicate through two channels: a job channel
+used to dispatch owned jobs, and a result channel used to return owned results.
+Both carry owned values, so workers never mutate scheduler state. The interrupt
+flag is shared through an atomic boolean, and the execution state is owned by
+the single scheduler thread.

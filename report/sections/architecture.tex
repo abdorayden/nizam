@@ -21,4 +21,21 @@ while the scheduler remains the only owner of dependency counts, ready tasks,
 and task outcomes. This keeps process supervision concurrent without sharing
 mutable scheduler state across workers.
 
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \node[draw, rectangle, minimum width=9cm] (template) {Load template and validate tasks};
+    \node[draw, rectangle, minimum width=9cm] (schedule) at (0,-2.2) {Compute deterministic topological schedule and levels};
+    \node[draw, rectangle, minimum width=9cm] (dispatch) at (0,-4.4) {Dispatch ready batches within worker limit};
+    \node[draw, rectangle, minimum width=9cm] (run) at (0,-6.6) {Run commands and collect results};
+    \node[draw, rectangle, minimum width=9cm] (stats) at (0,-8.8) {Compute work, critical path, and speedup};
+    \draw[->] (template) -- (schedule);
+    \draw[->] (schedule) -- (dispatch);
+    \draw[->] (dispatch) -- (run);
+    \draw[->] (run) -- (stats);
+  \end{tikzpicture}
+  \caption{Execution architecture of the Nizam engine.}
+  \label{fig:architecture}
+\end{figure}
+
 \input{sections/resource_gantt}

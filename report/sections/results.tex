@@ -1,0 +1,37 @@
+\section{Results}
+\label{sec:results}
+
+The benchmark figures and tables were produced by the scripts in
+\texttt{experiments/} and are reproduced here from the generated artifacts.
+
+The benchmark tables report, for every graph and every worker count, the median
+wall time, the standard deviation, the measured speedup, and the median task
+work. The chain graph has no parallelism available and its measurements stay
+within noise of the sequential baseline. The diamond graph reaches the critical
+path bound at four workers. The independent graph shows the largest speedup,
+while the mixed workload shows that CPU-bound tasks limit the achievable
+parallelism on a four core host.
+
+\input{../experiments/tables/benchmarks.tex}
+
+\input{../experiments/tables/critical_path.tex}
+
+\input{../experiments/tables/scenarios.tex}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../experiments/figures/runtime_speedup.pdf}
+  \caption{Parallel runtime and measured speedup.}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../experiments/figures/work_critical_path.pdf}
+  \caption{Work and critical path per graph.}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../experiments/figures/resource_gantt.pdf}
+  \caption{Resource constrained schedule.}
+\end{figure}

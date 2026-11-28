@@ -1,0 +1,30 @@
+\section{Theoretical Background}
+
+For a schedule of task durations \(d(v)\), the total work is defined as
+
+\[
+W = \sum_{v \in V} d(v),
+\]
+
+and the critical path of a graph is the longest chain of dependent tasks,
+
+\[
+C = \max_{\text{paths } p} \sum_{v \in p} d(v).
+\]
+
+The theoretical speedup of unlimited parallelism is
+
+\[
+S = \frac{W}{C}.
+\]
+
+A parallel execution cannot finish faster than the critical path, and cannot
+finish faster than the work divided by the number of effective workers. The
+engine reports both the measured and the planned values: the measured values use
+the observed task durations, while the planned values use the optional task
+weights declared in the template.
+
+Experiments measure wall-clock time with a sequential reference execution and
+compare it with parallel configurations using the median of five repetitions.
+The reported speedup is the ratio of the sequential median to the parallel
+median, and the standard deviation describes the spread of the repetitions.
