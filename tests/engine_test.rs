@@ -432,8 +432,10 @@ fn worker_limit_is_respected_with_cli_override() {
             }
         }"#,
     );
-    let mut options = ExecutionOptions::default();
-    options.workers = Some(2);
+    let options = ExecutionOptions {
+        workers: Some(2),
+        ..Default::default()
+    };
     let report = Engine::new(path.to_str().unwrap())
         .execute_with(options, noop_error, noop_warning, noop_note)
         .expect("engine should run");

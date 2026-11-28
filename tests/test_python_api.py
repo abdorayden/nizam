@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -51,8 +52,9 @@ def test_module_cli_init_smoke(tmp_path):
 
 
 def test_directory_entrypoint_help_smoke():
+    entrypoint = Path(__file__).resolve().parents[1] / "nizam"
     result = subprocess.run(
-        [sys.executable, "./nizam", "-h"],
+        [sys.executable, str(entrypoint), "-h"],
         capture_output=True,
         text=True,
         check=False,
