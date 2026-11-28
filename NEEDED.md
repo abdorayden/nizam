@@ -482,15 +482,17 @@ benchmark and scenario pipeline regenerated `experiments/raw/`,
 
 ### Phase 12 — Report, slides, and demo
 
-- [ ] Create `report/main.tex` and `report/sections/`.
-- [ ] Write the 12–15 page report in English with all required sections.
-- [ ] Include the requirement compliance matrix, architecture diagram, state machine, error-handling matrix, experimental protocol, results, and discussion.
-- [ ] Include references and the AI-assistance declaration.
-- [ ] Compile with `latexmk -pdf`.
-- [ ] Create `slides/main.tex` (Beamer, 10 minutes).
-- [ ] Create `scripts/demo.sh` covering normal, concurrent, failure, timeout, interruption, and performance scenarios.
+- [X] Create `report/main.tex` and `report/sections/`.
+- [X] Write the 12–15 page report in English with all required sections.
+- [X] Include the requirement compliance matrix, architecture diagram, state machine, error-handling matrix, experimental protocol, results, and discussion.
+- [X] Include references and the AI-assistance declaration.
+- [X] Compile with `latexmk -pdf`.
+- [X] Create `slides/main.tex` (Beamer, 10 minutes).
+- [X] Create `scripts/demo.sh` covering normal, concurrent, failure, timeout, interruption, and performance scenarios.
 - [ ] Rehearse the 10-minute presentation and 5-minute demo.
 - [ ] Record a short backup video if possible.
+
+Phase 12 verification: the report compiled with `latexmk -pdf` to `report/main.pdf`, the Beamer slides compiled to `slides/main.pdf`, and `scripts/demo.sh` ran the full demo sequence successfully. The final rehearsal and backup video remain for the presenter.
 
 ### Phase 13 — Cleanup
 
