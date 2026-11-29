@@ -151,6 +151,18 @@ cargo run -- templates/04_concurrency.json
 cargo run -- templates/failures/continue_after_failure.json
 ```
 
+## Experiments
+
+The `experiments/` directory contains the reproducible experiment harness for the parallel task runner:
+
+```sh
+python experiments/gen_graphs.py        # generate deterministic graphs in experiments/graphs/
+python experiments/run_benchmarks.py   # run benchmarks and scenarios into experiments/raw/
+python experiments/plot_results.py     # write figures to experiments/figures/ and LaTeX tables to experiments/tables/
+```
+
+The experiments cover the chain, diamond, independent, random DAG, and mixed I/O + CPU graphs; sequential and parallel executions with `workers = 1, 2, 4, 8`; one warm-up plus five repetitions with median and standard deviation; and the failure, timeout, interruption, and resource scenarios. Raw results, plots, and tables are produced under `experiments/`. See `experiments/README.md` for the full protocol, recorded hardware, and commands.
+
 ## Tests
 
 Run the Rust unit and integration tests with:
