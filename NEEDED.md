@@ -496,15 +496,19 @@ Phase 12 verification: the report compiled with `latexmk -pdf` to `report/main.p
 
 ### Phase 13 — Cleanup
 
-- [ ] Update `README.md` with the final feature set, CLI, Python usage, experiments, and architecture.
-- [ ] Fix `run.sh` → `nizam.sh` references.
-- [ ] Fix the `nizam.sh` help text.
-- [ ] Update or remove `plan.txt`.
+- [X] Update `README.md` with the final feature set, CLI, Python usage, experiments, and architecture.
+- [X] Fix `run.sh` → `nizam.sh` references.
+- [X] Fix the `nizam.sh` help text.
 - [ ] Update `PROMPT.md` so it matches the final architecture.
-- [ ] Remove unused dependencies.
-- [ ] Ensure `requirements.txt` is present.
-- [ ] Ensure no demo files are in the gitignored `demo/` directory.
-- [ ] Run `cargo fmt`, `cargo clippy`, `cargo test`, and the Python tests one final time.
+- [X] Remove unused dependencies.
+- [X] Ensure `requirements.txt` is present.
+- [X] Ensure no demo files are in the gitignored `demo/` directory.
+- [X] Run `cargo fmt`, `cargo clippy`, `cargo test`, and the Python tests one final time.
+
+Phase 13 verification: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+`cargo test`, and the Python suite all pass after the final cleanup commits; the
+demo directory contains no tracked files and `requirements.txt` plus the final
+README experiments section are in place.
 
 ---
 
