@@ -32,7 +32,7 @@ shift || true
 
 nizam_help() {
     cat <<'EOF'
-Usage: ./run.sh {test|run} [options]
+Usage: ./nizam.sh {test|run} [options]
 
   test        Run engine tests with cargo
               -v        Exit on first error (set -e)
